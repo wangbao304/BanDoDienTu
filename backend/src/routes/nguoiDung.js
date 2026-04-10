@@ -1,0 +1,108 @@
+import express from 'express'
+import bcrypt from 'bcryptjs'
+import NguoiDung from '../models/NguoiDung.js'
+import { generateToken, protect, protectSelf } from '../middleware/auth.js'
+
+const router = express.Router()
+
+// ── Public routes ────────────────────────────────────────────────────────────
+
+// POST /api/nguoi-dung/dang-nhap
+router.post('/dang-nhap', async (req, res) => {
+  try {
+    const { email, mat_khau } = req.body
+    if (!email || !mat_khau)
+      return res.status(400).json({ message: 'Vui lòng nhập email và mật khẩu' })
+
+    const user = await NguoiDung.findOne({ email: email.toLowerCase() })
+    if (!user) return res.status(401).json({ message: 'Email hoặc mật khẩu không đúng' })
+    if (!user.trang_thai) return res.status(403).json({ message: 'Tài khoản đã bị khóa' })
+
+    const isMatch = await user.matchPassword(mat_khau)
+    if (!isMatch) return res.status(401).json({ message: 'Email hoặc mật khẩu không đúng' })
+
+    const { mat_khau: _, ...result } = user.toObject()
+    res.json({ ...result, token: generateToken(user._id) })
+  } catch (err) {
+    res.status(500).json({ message: err.message })
+  }
+})
+
+// POST /api/nguoi-dung — Đăng ký
+router.post('/', async (req, res) => {
+  try {
+    const user = new NguoiDung(req.body)
+    const saved = await user.save()
+    const { mat_khau, ...result } = saved.toObject()
+    res.status(201).json({ ...result, token: generateToken(saved._id) })
+  } catch (err) {
+    if (err.code === 11000)
+      return res.status(400).json({ message: 'Email này đã được sử dụng. Vui lòng chọn email khác.' })
+    res.status(400).json({ message: err.message })
+  }
+})
+
+// ── Protected routes ─────────────────────────────────────────────────────────
+
+// GET /api/nguoi-dung/me — Lấy thông tin bản thân
+router.get('/me', protect, (req, res) => {
+  res.json(req.user)
+})
+
+// GET /api/nguoi-dung/:id
+router.get('/:id', protect, protectSelf, async (req, res) => {
+  try {
+    const user = await NguoiDung.findById(req.params.id).select('-mat_khau')
+    if (!user) return res.status(404).json({ message: 'Không tìm thấy người dùng' })
+    res.json(user)
+  } catch (err) {
+    res.status(500).json({ message: err.message })
+  }
+})
+
+// PUT /api/nguoi-dung/:id — Cập nhật (chỉ chính user hoặc admin)
+router.put('/:id', protect, protectSelf, async (req, res) => {
+  try {
+    if (req.body.mat_khau) {
+      req.body.mat_khau = await bcrypt.hash(req.body.mat_khau, 10)
+    }
+    // Không cho tự đổi vai_tro
+    if (req.user.vai_tro !== 'admin') delete req.body.vai_tro
+
+    const updated = await NguoiDung.findByIdAndUpdate(req.params.id, req.body, {
+      new: true,
+      runValidators: true,
+    }).select('-mat_khau')
+    if (!updated) return res.status(404).json({ message: 'Không tìm thấy người dùng' })
+    res.json(updated)
+  } catch (err) {
+    res.status(400).json({ message: err.message })
+  }
+})
+
+// GET /api/nguoi-dung — Chỉ admin
+router.get('/', protect, async (req, res) => {
+  try {
+    if (req.user.vai_tro !== 'admin')
+      return res.status(403).json({ message: 'Không có quyền.' })
+    const users = await NguoiDung.find().select('-mat_khau')
+    res.json(users)
+  } catch (err) {
+    res.status(500).json({ message: err.message })
+  }
+})
+
+// DELETE /api/nguoi-dung/:id — Chỉ admin
+router.delete('/:id', protect, async (req, res) => {
+  try {
+    if (req.user.vai_tro !== 'admin')
+      return res.status(403).json({ message: 'Không có quyền.' })
+    const deleted = await NguoiDung.findByIdAndDelete(req.params.id)
+    if (!deleted) return res.status(404).json({ message: 'Không tìm thấy người dùng' })
+    res.json({ message: 'Đã xóa người dùng' })
+  } catch (err) {
+    res.status(500).json({ message: err.message })
+  }
+})
+
+export default router

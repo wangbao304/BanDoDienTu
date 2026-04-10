@@ -1,0 +1,121 @@
+import { Link, useLocation } from 'react-router-dom'
+import { Home, ShoppingBag, Package, Users, FileText, Monitor, BarChart2, Tag, Zap, Inbox, Star } from 'lucide-react'
+
+const NAV = [
+  { icon: Home, label: 'Tổng quan', to: '/admin' },
+  { icon: ShoppingBag, label: 'Đơn hàng', to: '/admin/don-hang', badge: '46' },
+  { icon: Package, label: 'Sản phẩm', to: '/admin/san-pham' },
+  { icon: Users, label: 'Khách hàng', to: '/admin/khach-hang' },
+  { icon: Star, label: 'Đánh giá', to: '/admin/danh-gia' },
+  { icon: Inbox, label: 'Báo cáo NV', to: '/admin/bao-cao' },
+  { icon: FileText, label: 'Nội dung', to: '/admin/noi-dung' },
+  { icon: Monitor, label: 'Cửa hàng online', to: '/admin/cua-hang' },
+]
+
+const NAV_SUB_TITLE = 'Tài chính'
+const NAV_SUB = [
+  { label: 'Hóa đơn', to: '/admin/hoa-don' },
+  { label: 'Giao dịch', to: '/admin/giao-dich' },
+]
+
+const NAV_BOTTOM = [
+  { icon: BarChart2, label: 'Phân tích', to: '/admin/phan-tich' },
+  { icon: Tag, label: 'Khuyến mãi', to: '/admin/khuyen-mai' },
+]
+
+function NavItem({ icon: Icon, label, to, badge }) {
+  const { pathname } = useLocation()
+  const active = pathname === to
+
+  return (
+    <Link
+      to={to}
+      className={`flex items-center gap-[9px] px-[10px] py-2 rounded-[7px] cursor-pointer mb-px text-[13px] transition-all duration-150 ${
+        active
+          ? 'bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 font-medium shadow-sm'
+          : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700/60 hover:text-gray-900 dark:hover:text-gray-100 hover:translate-x-0.5'
+      }`}
+    >
+      <Icon size={15} className="flex-shrink-0" />
+      {label}
+      {badge && (
+        <span className="ml-auto bg-blue-600 dark:bg-blue-500 text-white text-[10px] font-semibold px-[6px] rounded-full leading-[1.6]">
+          {badge}
+        </span>
+      )}
+    </Link>
+  )
+}
+
+function SubNavItem({ label, to }) {
+  const { pathname } = useLocation()
+  const active = pathname === to
+  return (
+    <Link
+      to={to}
+      className={`flex items-center px-[10px] py-[6px] pl-6 rounded-[7px] cursor-pointer mb-px text-xs transition-all duration-150 ${
+        active
+          ? 'bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 font-medium'
+          : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700/60 hover:text-gray-900 dark:hover:text-gray-100'
+      }`}
+    >
+      {label}
+    </Link>
+  )
+}
+
+export default function AdminSidebar() {
+  return (
+    <aside
+      className="admin-sidebar bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-700 flex flex-col h-screen overflow-y-auto flex-shrink-0 transition-colors duration-200"
+      style={{ width: 220, minWidth: 220 }}
+    >
+      {/* Logo */}
+      <div className="flex items-center gap-[10px] px-4 py-[18px] border-b border-gray-100 dark:border-gray-700/60">
+        <div className="w-[30px] h-[30px] bg-blue-600 rounded-lg flex items-center justify-center flex-shrink-0">
+          <svg width="17" height="17" viewBox="0 0 20 20" fill="white">
+            <path d="M3 3h14a1 1 0 010 2H3a1 1 0 010-2zm0 6h14a1 1 0 010 2H3a1 1 0 010-2zm0 6h8a1 1 0 010 2H3a1 1 0 010-2z" />
+          </svg>
+        </div>
+        <span className="text-[15px] font-semibold text-gray-900 dark:text-gray-100">Quản trị</span>
+      </div>
+
+      {/* Nav chính */}
+      <nav className="p-[10px] flex-1">
+        {NAV.map(item => <NavItem key={item.to} {...item} />)}
+
+        <div className="text-[10px] font-medium text-gray-400 dark:text-gray-500 uppercase tracking-[0.7px] px-[10px] pt-[10px] pb-1">
+          {NAV_SUB_TITLE}
+        </div>
+        {NAV_SUB.map(item => <SubNavItem key={item.to} {...item} />)}
+
+        {NAV_BOTTOM.map(item => <NavItem key={item.to} {...item} />)}
+      </nav>
+
+      {/* Footer */}
+      <div className="p-3">
+        <div className="flex items-center gap-[9px] px-[6px] py-2 border-t border-gray-100 dark:border-gray-700/60 mb-[10px] cursor-pointer hover:opacity-80 transition-opacity">
+          <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center text-[11px] font-semibold text-blue-600 dark:text-blue-400 flex-shrink-0">
+            QT
+          </div>
+          <div>
+            <div className="text-xs font-medium text-gray-800 dark:text-gray-200">Cài đặt</div>
+            <div className="text-[11px] text-gray-400 dark:text-gray-500">Trợ giúp &amp; Hỗ trợ</div>
+          </div>
+        </div>
+        <div className="rounded-xl p-[14px] text-white" style={{ background: 'linear-gradient(135deg,#1d4ed8 0%,#2563eb 100%)' }}>
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center mb-[10px]" style={{ background: 'rgba(255,255,255,0.15)' }}>
+            <Zap size={16} color="white" />
+          </div>
+          <h4 className="text-xs font-semibold mb-1">Nâng cấp Premium!</h4>
+          <p className="text-[11px] leading-[1.4] mb-[10px]" style={{ opacity: 0.75 }}>
+            Mở khóa toàn bộ tính năng quản trị nâng cao.
+          </p>
+          <button className="w-full bg-white text-blue-600 rounded-[7px] py-[7px] text-[11px] font-semibold hover:bg-blue-50 transition-colors">
+            Nâng cấp ngay
+          </button>
+        </div>
+      </div>
+    </aside>
+  )
+}
