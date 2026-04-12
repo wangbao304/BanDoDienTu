@@ -116,6 +116,23 @@ function Toast({ msg, type, onClose }) {
 /* ─── Modal chi tiết / chỉnh sửa ─── */
 const FORM_DEFAULT = { ho_ten: '', email: '', so_dien_thoai: '', dia_chi: '', vai_tro: 'customer', trang_thai: true, mat_khau: '' }
 
+/* Field phải đặt NGOÀI modal để tránh bị tạo lại mỗi lần re-render (gây mất focus) */
+function Field({ label, name, type = 'text', placeholder, required, form, errors, set }) {
+  return (
+    <div>
+      <label className="block text-xs font-medium text-gray-700 mb-1.5">{label}{required && ' *'}</label>
+      <input
+        type={type} value={form[name]} onChange={e => set(name, e.target.value)}
+        placeholder={placeholder}
+        className={`w-full border rounded-lg px-3 py-2 text-sm outline-none transition-all duration-200
+        focus:border-blue-500 focus:shadow-[0_0_0_3px_rgba(37,99,235,0.08)] bg-gray-50 focus:bg-white
+        ${errors[name] ? 'border-red-400 bg-red-50' : 'border-gray-200'}`}
+      />
+      {errors[name] && <p className="text-[11px] text-red-500 mt-1">{errors[name]}</p>}
+    </div>
+  )
+}
+
 function KhachHangModal({ open, onClose, editItem, onSaved }) {
  const [form, setForm] = useState(FORM_DEFAULT)
  const [saving, setSaving] = useState(false)
@@ -172,20 +189,6 @@ function KhachHangModal({ open, onClose, editItem, onSaved }) {
 
  if (!open) return null
 
- const Field = ({ label, name, type = 'text', placeholder, required }) => (
- <div>
- <label className="block text-xs font-medium text-gray-700 mb-1.5">{label}{required && ' *'}</label>
- <input
- type={type} value={form[name]} onChange={e => set(name, e.target.value)}
- placeholder={placeholder}
- className={`w-full border rounded-lg px-3 py-2 text-sm outline-none transition-all duration-200
- focus:border-blue-500 focus:shadow-[0_0_0_3px_rgba(37,99,235,0.08)] bg-gray-50 focus:bg-white
- ${errors[name] ? 'border-red-400 bg-red-50' : 'border-gray-200'}`}
- />
- {errors[name] && <p className="text-[11px] text-red-500 mt-1">{errors[name]}</p>}
- </div>
- )
-
  return (
  <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
  <div className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-fade-in" onClick={onClose} />
@@ -225,9 +228,9 @@ function KhachHangModal({ open, onClose, editItem, onSaved }) {
  )}
 
  <div className="grid grid-cols-2 gap-4">
- <div className="col-span-2"><Field label="Họ và tên" name="ho_ten" placeholder="VD: Nguyễn Văn A" required /></div>
- <Field label="Email" name="email" type="email" placeholder="example@email.com" required />
- <Field label="Số điện thoại" name="so_dien_thoai" placeholder="0912 345 678" />
+ <div className="col-span-2"><Field label="Họ và tên" name="ho_ten" placeholder="VD: Nguyễn Văn A" required form={form} errors={errors} set={set} /></div>
+ <Field label="Email" name="email" type="email" placeholder="example@email.com" required form={form} errors={errors} set={set} />
+ <Field label="Số điện thoại" name="so_dien_thoai" placeholder="0912 345 678" form={form} errors={errors} set={set} />
 
  {/* Mật khẩu */}
  <div className="col-span-2">
@@ -254,7 +257,7 @@ function KhachHangModal({ open, onClose, editItem, onSaved }) {
  {errors.mat_khau && <p className="text-[11px] text-red-500 mt-1">{errors.mat_khau}</p>}
  </div>
 
- <div className="col-span-2"><Field label="Địa chỉ" name="dia_chi" placeholder="123 Đường ABC, Quận 1, TP.HCM" /></div>
+ <div className="col-span-2"><Field label="Địa chỉ" name="dia_chi" placeholder="123 Đường ABC, Quận 1, TP.HCM" form={form} errors={errors} set={set} /></div>
 
  {/* Vai trò */}
  <div>

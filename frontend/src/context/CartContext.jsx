@@ -17,6 +17,13 @@ export function CartProvider({ children }) {
     localStorage.setItem('cart', JSON.stringify(items))
   }, [items])
 
+  // Lắng nghe sự kiện đăng xuất / đăng nhập để xóa giỏ hàng
+  useEffect(() => {
+    const handler = () => setItems([])
+    window.addEventListener('cart:clear', handler)
+    return () => window.removeEventListener('cart:clear', handler)
+  }, [])
+
   const themVaoGio = (sanPham, soLuong = 1) => {
     setItems((prev) => {
       const existing = prev.find((i) => i._id === sanPham._id)

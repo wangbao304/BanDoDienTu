@@ -109,14 +109,102 @@ export const toggleLike = async (req, res) => {
   try {
     const post = await Post.findById(req.params.id)
     if (!post) return res.status(404).json({ message: 'Post not found' })
-    const idx = post.likes.indexOf(req.user._id)
+    const userId = req.user._id.toString()
+    const idx = post.likes.findIndex(id => id.toString() === userId)
     if (idx === -1) {
       post.likes.push(req.user._id)
     } else {
       post.likes.splice(idx, 1)
     }
     await post.save()
-    res.json({ likes: post.likes.length })
+    res.json({ likes: post.likes.length, liked: idx === -1 })
+  } catch (error) {
+    res.status(500).json({ message: error.message })
+  }
+}
+
+// POST /api/posts/:id/comment — thêm bình luận (phải đăng nhập)
+export const addComment = async (req, res) => {
+  try {
+    const { text } = req.body
+    if (!text?.trim()) return res.status(400).json({ message: 'Nội dung bình luận không được trống' })
+
+    const post = await Post.findById(req.params.id)
+    if (!post) return res.status(404).json({ message: 'Không tìm thấy bài viết' })
+
+    const comment = {
+      user: req.user._id,
+      userName: req.user.ho_ten || req.user.name || 'Người dùng',
+      text: text.trim(),
+      createdAt: new Date(),
+    }
+    post.comments.push(comment)
+    await post.save()
+
+    // Trả về comment vừa thêm (phần tử cuối)
+    const savedComment = post.comments[post.comments.length - 1]
+    res.status(201).json({
+      comment: {
+        _id: savedComment._id,
+        user: { _id: req.user._id, name: comment.userName },
+        text: savedComment.text,
+        createdAt: savedComment.createdAt,
+      },
+      total: post.comments.length,
+    })
+  } catch (error) {
+    res.status(500).json({ message: error.message })
+  }
+}
+
+// DELETE /api/posts/:id/comment/:commentId — xóa bình luận (admin hoặc chính chủ)
+export const deleteComment = async (req, res) => {
+  try {
+    const post = await Post.findById(req.params.id)
+    if (!post) return res.status(404).json({ message: 'Không tìm thấy bài viết' })
+
+    const comment = post.comments.id(req.params.commentId)
+    if (!comment) return res.status(404).json({ message: 'Không tìm thấy bình luận' })
+
+    const isAdmin = req.user.vai_tro === 'admin' || req.user.vai_tro === 'staff'
+    const isOwner = comment.user?.toString() === req.user._id.toString()
+
+    if (!isAdmin && !isOwner) {
+      return res.status(403).json({ message: 'Không có quyền xóa bình luận này' })
+    }
+
+    comment.deleteOne()
+    await post.save()
+    res.json({ message: 'Đã xóa bình luận', total: post.comments.length })
+  } catch (error) {
+    res.status(500).json({ message: error.message })
+  }
+}
+
+// GET /api/posts/admin/all-comments — admin lấy toàn bộ comment từ tất cả bài viết
+export const getAllComments = async (req, res) => {
+  try {
+    const posts = await Post.find({ 'comments.0': { $exists: true } })
+      .select('_id title comments')
+      .sort({ updatedAt: -1 })
+
+    const allComments = []
+    for (const post of posts) {
+      for (const c of post.comments) {
+        allComments.push({
+          _id: c._id,
+          postId: post._id,
+          postTitle: post.title,
+          userName: c.userName || c.user?.toString() || 'Ẩn danh',
+          text: c.text,
+          createdAt: c.createdAt,
+        })
+      }
+    }
+
+    // Sắp xếp mới nhất trước
+    allComments.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    res.json(allComments)
   } catch (error) {
     res.status(500).json({ message: error.message })
   }

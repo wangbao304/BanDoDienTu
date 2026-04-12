@@ -90,6 +90,10 @@ export const postAPI = {
   create: (data) => api.post('/posts', data, { skipAuthModal: true }),
   update: (id, data) => api.put(`/posts/${id}`, data, { skipAuthModal: true }),
   delete: (id) => api.delete(`/posts/${id}`, { skipAuthModal: true }),
+  like: (id) => api.put(`/posts/${id}/like`, {}),
+  addComment: (id, text) => api.post(`/posts/${id}/comment`, { text }),
+  deleteComment: (id, commentId) => api.delete(`/posts/${id}/comment/${commentId}`, { skipAuthModal: true }),
+  getAllComments: () => api.get('/posts/admin/all-comments', { skipAuthModal: true }),
 }
 
 export const momoAPI = {

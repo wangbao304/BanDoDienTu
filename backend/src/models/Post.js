@@ -14,6 +14,7 @@ const postSchema = new mongoose.Schema(
     comments: [
       {
         user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+        userName: { type: String, default: 'Người dùng' }, // lưu tên để không cần populate
         text: { type: String, required: true },
         createdAt: { type: Date, default: Date.now },
       },
