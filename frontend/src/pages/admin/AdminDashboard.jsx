@@ -9,7 +9,7 @@ import {
   Eye, Users, MousePointer, ShoppingCart,
   Calendar, ChevronDown, Download,
   TrendingUp, TrendingDown, Send, Loader2, Bot, User, X, GripVertical,
-  RotateCcw, Minimize2, BarChart2
+  RotateCcw, Minimize2, BarChart2, FileText, Printer
 } from 'lucide-react'
 import {
   DndContext, closestCenter, PointerSensor, KeyboardSensor,
@@ -578,6 +578,78 @@ export default function AdminDashboard() {
   })
 
   const [activeId, setActiveId] = useState(null)
+  const [exportLoading, setExportLoading] = useState(false)
+  const [showExportMenu, setShowExportMenu] = useState(false)
+  const exportMenuRef = useRef(null)
+
+  useEffect(() => {
+    const handler = (e) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target))
+        setShowExportMenu(false)
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [])
+
+  const handleExportCSV = async () => {
+    setExportLoading(true)
+    setShowExportMenu(false)
+    try {
+      const [tq, dt, sp, tt] = await Promise.all([
+        api.get('/thong-ke/tong-quan'),
+        api.get('/thong-ke/doanh-thu-thang?months=12'),
+        api.get('/thong-ke/san-pham-ban-chay?limit=10'),
+        api.get('/thong-ke/don-hang-trang-thai'),
+      ])
+
+      const now = new Date().toLocaleDateString('vi-VN')
+      const rows = []
+
+      rows.push([`BÁO CÁO TỔNG QUAN - TechParts`])
+      rows.push([`Xuất ngày: ${now}`])
+      rows.push([])
+
+      rows.push(['TỔNG QUAN'])
+      rows.push(['Chỉ số', 'Giá trị'])
+      rows.push(['Tổng đơn hàng (không hủy)', tq.data.ordersCount])
+      rows.push(['Tổng khách hàng', tq.data.usersCount])
+      rows.push(['Tổng doanh thu (VND)', tq.data.revenue])
+      rows.push([])
+
+      rows.push(['TRẠNG THÁI ĐƠN HÀNG'])
+      rows.push(['Trạng thái', 'Số đơn'])
+      const LABEL = { cho_xac_nhan: 'Chờ xác nhận', dang_giao: 'Đang giao', da_giao: 'Đã giao', huy: 'Đã hủy', cho_thanh_toan: 'Chờ thanh toán' }
+      tt.data.forEach(d => rows.push([LABEL[d._id] ?? d._id, d.count]))
+      rows.push([])
+
+      rows.push(['DOANH THU THEO THÁNG'])
+      rows.push(['Tháng', 'Doanh thu (VND)', 'Số đơn'])
+      dt.data.forEach(d => {
+        const [y, m] = d._id.split('-')
+        rows.push([`T${parseInt(m)}/${y}`, d.doanh_thu, d.so_don])
+      })
+      rows.push([])
+
+      rows.push(['SẢN PHẨM BÁN CHẠY'])
+      rows.push(['Mã SP', 'Tên sản phẩm', 'Đã bán', 'Doanh thu (VND)'])
+      sp.data.forEach(p => rows.push([p.ma_san_pham, p.ten_san_pham, p.da_ban, p.doanh_thu]))
+
+      const csv = rows
+        .map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(','))
+        .join('\n')
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `bao-cao-tong-quan-${new Date().toISOString().slice(0, 10)}.csv`
+      a.click()
+      URL.revokeObjectURL(url)
+    } catch (e) {
+      console.error('Export error:', e)
+    } finally {
+      setExportLoading(false)
+    }
+  }
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -636,11 +708,34 @@ export default function AdminDashboard() {
             >
               <RotateCcw size={12} /> Reset layout
             </button>
-            <button className="flex items-center gap-1.5 bg-gradient-to-r from-blue-600 to-blue-500 text-white rounded-[7px] px-4 py-[7px] text-xs font-medium
-              hover:from-blue-700 hover:to-blue-600 hover:shadow-[0_4px_14px_rgba(37,99,235,0.4)]
-              hover:scale-105 active:scale-95 transition-all duration-200">
-              <Download size={13} /> Xuất báo cáo
-            </button>
+            <div className="relative" ref={exportMenuRef}>
+              <button
+                onClick={() => setShowExportMenu(v => !v)}
+                disabled={exportLoading}
+                className="flex items-center gap-1.5 bg-gradient-to-r from-blue-600 to-blue-500 text-white rounded-[7px] px-4 py-[7px] text-xs font-medium
+                  hover:from-blue-700 hover:to-blue-600 hover:shadow-[0_4px_14px_rgba(37,99,235,0.4)]
+                  hover:scale-105 active:scale-95 transition-all duration-200 disabled:opacity-60"
+              >
+                {exportLoading ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
+                Xuất báo cáo <ChevronDown size={11} />
+              </button>
+              {showExportMenu && (
+                <div className="absolute right-0 top-full mt-1.5 w-44 bg-white border border-gray-200 rounded-[8px] shadow-lg z-50 overflow-hidden">
+                  <button
+                    onClick={handleExportCSV}
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-xs text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors text-left"
+                  >
+                    <FileText size={13} /> Xuất file CSV
+                  </button>
+                  <button
+                    onClick={() => { setShowExportMenu(false); window.print() }}
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-xs text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors text-left"
+                  >
+                    <Printer size={13} /> In báo cáo
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Hint */}

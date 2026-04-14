@@ -50,9 +50,9 @@ export default function AuthModal() {
       setTimeout(() => {
         closeModal()
         if (userData.vai_tro === 'nhan_vien' || userData.vai_tro === 'staff') {
-          navigate('/nhan-vien')
+          navigate('/nhan-vien', { replace: true })
         } else if (userData.vai_tro === 'admin') {
-          navigate('/admin')
+          navigate('/admin', { replace: true })
         }
       }, 800)
     } catch (err) {
