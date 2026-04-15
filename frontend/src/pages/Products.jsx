@@ -333,7 +333,7 @@ export default function Products() {
   const isDanhMucView = searchParams.get('view') === 'danh-muc'
 
   useEffect(() => {
-    danhMucAPI.getAll().then((res) => setCategories(res.data)).catch(() => {})
+    danhMucAPI.getAll().then((res) => setCategories(Array.isArray(res.data) ? res.data : [])).catch(() => {})
   }, [])
 
   useEffect(() => {

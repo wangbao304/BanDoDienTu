@@ -317,7 +317,7 @@ function TabDonHang({ userId }) {
   useEffect(() => {
     if (!userId) return
     donHangAPI.getAll({ nguoi_dung_id: userId })
-      .then(res => setOrders(res.data))
+      .then(res => setOrders(Array.isArray(res.data) ? res.data : []))
       .catch(() => {})
       .finally(() => setLoading(false))
   }, [userId])
