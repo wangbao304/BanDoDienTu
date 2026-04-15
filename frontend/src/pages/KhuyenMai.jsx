@@ -235,7 +235,7 @@ export default function KhuyenMai() {
 
   useEffect(() => {
     khuyenMaiAPI.getAll()
-      .then((res) => setCoupons(res.data.filter((k) => k.trang_thai)))
+      .then((res) => setCoupons(Array.isArray(res.data) ? res.data.filter((k) => k.trang_thai) : []))
       .catch(() => {})
       .finally(() => setLoading(false))
   }, [])

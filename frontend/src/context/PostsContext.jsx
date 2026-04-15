@@ -44,7 +44,8 @@ export function PostsProvider({ children }) {
     setLoading(true)
     postAPI.getAll({ limit: 100 })
       .then(res => {
-        const list = res.data?.posts || res.data || []
+        const raw = res.data?.posts ?? res.data
+        const list = Array.isArray(raw) ? raw : []
         if (list.length > 0) {
           setPosts(list)
           setUsingDB(true)
