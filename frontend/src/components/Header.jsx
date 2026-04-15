@@ -160,10 +160,20 @@ export default function Header() {
 
           {/* Desktop Nav */}
           <div className="hidden lg:flex items-center">
-            <div className="flex items-center bg-gray-100 rounded-full px-1.5 py-1.5 gap-0.5">
+            <div className="flex items-center bg-gray-900/10 backdrop-blur-sm border border-gray-900/5 rounded-full px-1.5 py-1.5 gap-0.5">
               {navLinks.map((link) => {
-                const isActive = location.pathname === link.to ||
-                  (link.to !== '/' && location.pathname + location.search === link.to)
+                // Nếu link có query string → phải khớp cả path + search
+                // Nếu không có query → khớp path, nhưng loại trừ nếu một link query khác đang khớp
+                const hasQuery = link.to.includes('?')
+                const anyQueryLinkActive = navLinks.some(
+                  l => l.to.includes('?') && location.pathname + location.search === l.to
+                )
+                const isActive = hasQuery
+                  ? location.pathname + location.search === link.to
+                  : link.to === '/'
+                    ? location.pathname === '/'
+                    : location.pathname === link.to && !anyQueryLinkActive
+
                 return (
                   <Link
                     key={link.label}
@@ -171,7 +181,7 @@ export default function Header() {
                     className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-200 whitespace-nowrap
                       ${isActive
                         ? 'bg-white text-orange-600 shadow-sm'
-                        : 'text-gray-600 hover:text-gray-900 hover:bg-white/60'
+                        : 'text-gray-700 hover:text-gray-900 hover:bg-white/50'
                       }`}
                   >
                     {link.label}

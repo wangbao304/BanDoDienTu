@@ -80,6 +80,29 @@ router.put('/:id', protect, protectSelf, async (req, res) => {
   }
 })
 
+// PUT /api/nguoi-dung/:id/doi-mat-khau — Đổi mật khẩu (verify mật khẩu cũ)
+router.put('/:id/doi-mat-khau', protect, protectSelf, async (req, res) => {
+  try {
+    const { mat_khau_cu, mat_khau_moi } = req.body
+    if (!mat_khau_cu || !mat_khau_moi)
+      return res.status(400).json({ message: 'Vui lòng nhập đầy đủ thông tin.' })
+    if (mat_khau_moi.length < 6)
+      return res.status(400).json({ message: 'Mật khẩu mới phải có ít nhất 6 ký tự.' })
+
+    const user = await NguoiDung.findById(req.params.id)
+    if (!user) return res.status(404).json({ message: 'Không tìm thấy người dùng.' })
+
+    const isMatch = await user.matchPassword(mat_khau_cu)
+    if (!isMatch) return res.status(400).json({ message: 'Mật khẩu hiện tại không đúng.' })
+
+    user.mat_khau = mat_khau_moi
+    await user.save()
+    res.json({ message: 'Đổi mật khẩu thành công.' })
+  } catch (err) {
+    res.status(500).json({ message: err.message })
+  }
+})
+
 // GET /api/nguoi-dung — Chỉ admin
 router.get('/', protect, async (req, res) => {
   try {

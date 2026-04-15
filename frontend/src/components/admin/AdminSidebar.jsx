@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
-import { Home, ShoppingBag, Package, Users, FileText, Monitor, BarChart2, Tag, Zap, Inbox, Star } from 'lucide-react'
+import { Home, ShoppingBag, Package, Users, FileText, Monitor, BarChart2, Tag, Inbox, Star, Settings } from 'lucide-react'
 
 const NAV = [
   { icon: Home, label: 'Tổng quan', to: '/admin' },
@@ -21,6 +21,7 @@ const NAV_SUB = [
 const NAV_BOTTOM = [
   { icon: BarChart2, label: 'Phân tích', to: '/admin/phan-tich' },
   { icon: Tag, label: 'Khuyến mãi', to: '/admin/khuyen-mai' },
+  { icon: Settings, label: 'Cài đặt', to: '/admin/cai-dat' },
 ]
 
 function NavItem({ icon: Icon, label, to, badge }) {
@@ -94,27 +95,15 @@ export default function AdminSidebar() {
 
       {/* Footer */}
       <div className="p-3">
-        <div className="flex items-center gap-[9px] px-[6px] py-2 border-t border-gray-100 dark:border-gray-700/60 mb-[10px] cursor-pointer hover:opacity-80 transition-opacity">
+        <Link to="/admin/cai-dat" className="flex items-center gap-[9px] px-[6px] py-2 border-t border-gray-100 dark:border-gray-700/60 hover:opacity-80 transition-opacity">
           <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center text-[11px] font-semibold text-blue-600 dark:text-blue-400 flex-shrink-0">
             QT
           </div>
           <div>
-            <div className="text-xs font-medium text-gray-800 dark:text-gray-200">Cài đặt</div>
-            <div className="text-[11px] text-gray-400 dark:text-gray-500">Trợ giúp &amp; Hỗ trợ</div>
+            <div className="text-xs font-medium text-gray-800 dark:text-gray-200">Quản trị viên</div>
+            <div className="text-[11px] text-gray-400 dark:text-gray-500">Cài đặt tài khoản</div>
           </div>
-        </div>
-        <div className="rounded-xl p-[14px] text-white" style={{ background: 'linear-gradient(135deg,#1d4ed8 0%,#2563eb 100%)' }}>
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center mb-[10px]" style={{ background: 'rgba(255,255,255,0.15)' }}>
-            <Zap size={16} color="white" />
-          </div>
-          <h4 className="text-xs font-semibold mb-1">Nâng cấp Premium!</h4>
-          <p className="text-[11px] leading-[1.4] mb-[10px]" style={{ opacity: 0.75 }}>
-            Mở khóa toàn bộ tính năng quản trị nâng cao.
-          </p>
-          <button className="w-full bg-white text-blue-600 rounded-[7px] py-[7px] text-[11px] font-semibold hover:bg-blue-50 transition-colors">
-            Nâng cấp ngay
-          </button>
-        </div>
+        </Link>
       </div>
     </aside>
   )

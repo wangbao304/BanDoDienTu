@@ -16,6 +16,7 @@ export default function AuthModal() {
   const [success, setSuccess] = useState('')
 
   const backdropRef = useRef(null)
+  const mouseDownOnBackdrop = useRef(false)
 
   // Reset state khi đổi tab hoặc đóng
   useEffect(() => {
@@ -89,7 +90,8 @@ export default function AuthModal() {
     <div
       ref={backdropRef}
       className="fixed inset-0 z-[100] flex items-center justify-center p-4"
-      onClick={(e) => { if (e.target === backdropRef.current) closeModal() }}
+      onMouseDown={(e) => { mouseDownOnBackdrop.current = e.target === backdropRef.current }}
+      onClick={(e) => { if (mouseDownOnBackdrop.current && e.target === backdropRef.current) closeModal() }}
     >
       {/* Backdrop blur */}
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade-in" />
