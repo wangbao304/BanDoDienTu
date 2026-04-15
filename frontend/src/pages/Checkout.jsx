@@ -40,7 +40,7 @@ const PAYMENT_METHODS = [
 
 export default function Checkout() {
   const { items, tongTien, xoaGioHang } = useCart()
-  const { user } = useAuth()
+  const { user, openLogin } = useAuth()
   const navigate = useNavigate()
 
   const [form, setForm] = useState({
@@ -156,6 +156,13 @@ export default function Checkout() {
     }
   }
 
+
+  useEffect(() => {
+    if (!user) {
+      openLogin()
+      navigate('/gio-hang', { replace: true })
+    }
+  }, [])
 
   useEffect(() => {
     if (items.length === 0) navigate('/gio-hang', { replace: true })

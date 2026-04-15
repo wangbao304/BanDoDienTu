@@ -1,7 +1,9 @@
-import { Link } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { Trash2, Plus, Minus, ShoppingCart, ArrowRight } from 'lucide-react'
 import Footer from '../components/Footer'
 import { useCart } from '../context/CartContext'
+import { useAuth } from '../context/AuthContext'
 
 function formatPrice(price) {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price)
@@ -9,6 +11,26 @@ function formatPrice(price) {
 
 export default function Cart() {
   const { items, xoaKhoiGio, capNhatSoLuong, tongTien, xoaGioHang } = useCart()
+  const { user, openLogin } = useAuth()
+  const navigate = useNavigate()
+  const [pendingCheckout, setPendingCheckout] = useState(false)
+
+  // Sau khi đăng nhập thành công trong khi chờ thanh toán → tự động chuyển trang
+  useEffect(() => {
+    if (user && pendingCheckout) {
+      setPendingCheckout(false)
+      navigate('/thanh-toan')
+    }
+  }, [user, pendingCheckout, navigate])
+
+  const handleCheckout = () => {
+    if (!user) {
+      setPendingCheckout(true)
+      openLogin()
+    } else {
+      navigate('/thanh-toan')
+    }
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-cyan-50">
@@ -131,12 +153,12 @@ export default function Cart() {
                   </div>
                 </div>
 
-                <Link
-                  to="/thanh-toan"
+                <button
+                  onClick={handleCheckout}
                   className="block w-full text-center py-3.5 sm:py-4 bg-gradient-to-r from-orange-500 to-cyan-500 text-white font-semibold rounded-full hover:from-orange-600 hover:to-cyan-600 transition-all transform hover:scale-105 shadow-lg mb-3"
                 >
                   Tiến hành thanh toán
-                </Link>
+                </button>
                 <Link
                   to="/san-pham"
                   className="block w-full text-center py-3 border-2 border-gray-200 text-gray-700 font-medium rounded-full hover:border-orange-300 transition-all text-sm"
