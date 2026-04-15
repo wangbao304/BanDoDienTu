@@ -96,7 +96,7 @@ export default function Checkout() {
   /* ─── Đặt hàng COD / bank ─── */
   const handleSubmitNormal = async () => {
     const payload = {
-      nguoi_dung_id: null,
+      nguoi_dung_id: user?._id || null,
       tong_tien: tongTien,
       giam_gia: giamGia,
       tien_thanh_toan: finalTotal,
@@ -117,7 +117,7 @@ export default function Checkout() {
     setMomoLoading(true)
     try {
       const orderData = {
-        nguoi_dung_id: null,
+        nguoi_dung_id: user?._id || null,
         tong_tien: tongTien,
         giam_gia: giamGia,
         tien_thanh_toan: finalTotal,
