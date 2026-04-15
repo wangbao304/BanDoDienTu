@@ -1,4 +1,5 @@
 import { StrictMode } from 'react'
+import { Analytics } from '@vercel/analytics/react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { CartProvider } from './context/CartContext'
@@ -22,6 +23,7 @@ createRoot(document.getElementById('root')).render(
               <App />
               <AuthModal />
               <CartToast />
+              <Analytics />
             </CartProvider>
           </PostsProvider>
         </AuthProvider>
