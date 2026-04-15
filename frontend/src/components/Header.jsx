@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { Search, Menu, X, ShoppingCart, Cpu, ChevronDown, LogOut, User, Package, Bell, ShoppingBag, Star } from 'lucide-react'
 import { useCart } from '../context/CartContext'
@@ -10,6 +10,24 @@ const LOAI_ICON = {
   danh_gia: <Star className="w-4 h-4 text-orange-400" />,
   khuyen_mai: <ShoppingCart className="w-4 h-4 text-green-500" />,
   he_thong: <Bell className="w-4 h-4 text-gray-400" />,
+}
+
+const NAV_LINKS = [
+  { label: 'Trang chủ', to: '/' },
+  { label: 'Sản phẩm', to: '/san-pham' },
+  { label: 'Danh mục', to: '/san-pham?view=danh-muc' },
+  { label: 'Khuyến mãi', to: '/khuyen-mai' },
+  { label: 'Blog', to: '/blog' },
+]
+
+function getActiveIdx(pathname, search) {
+  const fullPath = pathname + search
+  const anyQueryActive = NAV_LINKS.some(l => l.to.includes('?') && fullPath === l.to)
+  return NAV_LINKS.findIndex((link) => {
+    if (link.to.includes('?')) return fullPath === link.to
+    if (link.to === '/') return pathname === '/'
+    return pathname === link.to && !anyQueryActive
+  })
 }
 
 function formatPrice(price) {
@@ -33,8 +51,35 @@ export default function Header() {
   const notifRef = useRef(null)
   const searchRef = useRef(null)
   const debounceRef = useRef(null)
+  const navBarRef = useRef(null)
+  const linkRefs = useRef([])
+  const isFirstMeasure = useRef(true)
+  const [indicator, setIndicator] = useState({ left: 0, width: 0, ready: false, animate: false })
+
+  const activeIdx = useMemo(
+    () => getActiveIdx(location.pathname, location.search),
+    [location.pathname, location.search]
+  )
 
   const unreadCount = notifications.filter((n) => !n.da_doc).length
+
+  // Đo và cập nhật vị trí sliding pill sau khi browser paint xong
+  useEffect(() => {
+    if (activeIdx === -1) {
+      setIndicator(prev => ({ ...prev, ready: false }))
+      isFirstMeasure.current = true
+      return
+    }
+    const raf = requestAnimationFrame(() => {
+      const el = linkRefs.current[activeIdx]
+      const container = navBarRef.current
+      if (!el || !container) return
+      const shouldAnimate = !isFirstMeasure.current
+      setIndicator({ left: el.offsetLeft, width: el.offsetWidth, ready: true, animate: shouldAnimate })
+      isFirstMeasure.current = false
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [activeIdx])
 
   const fetchNotifications = useCallback(async () => {
     if (!user) return
@@ -132,14 +177,6 @@ export default function Header() {
     ? user.ho_ten.split(' ').slice(-2).map((w) => w[0].toUpperCase()).join('')
     : ''
 
-  const navLinks = [
-    { label: 'Trang chủ', to: '/' },
-    { label: 'Sản phẩm', to: '/san-pham' },
-    { label: 'Danh mục', to: '/san-pham?view=danh-muc' },
-    { label: 'Khuyến mãi', to: '/khuyen-mai' },
-    { label: 'Blog', to: '/blog' },
-  ]
-
   return (
     <>
     <header className="fixed w-full left-0 top-0 z-50 backdrop-blur-2xl bg-white/40 border-b border-white/20 shadow-[0_1px_24px_0_rgba(0,0,0,0.06)]">
@@ -160,34 +197,38 @@ export default function Header() {
 
           {/* Desktop Nav */}
           <div className="hidden lg:flex items-center">
-            <div className="flex items-center bg-gray-900/10 backdrop-blur-sm border border-gray-900/5 rounded-full px-1.5 py-1.5 gap-0.5">
-              {navLinks.map((link) => {
-                // Nếu link có query string → phải khớp cả path + search
-                // Nếu không có query → khớp path, nhưng loại trừ nếu một link query khác đang khớp
-                const hasQuery = link.to.includes('?')
-                const anyQueryLinkActive = navLinks.some(
-                  l => l.to.includes('?') && location.pathname + location.search === l.to
-                )
-                const isActive = hasQuery
-                  ? location.pathname + location.search === link.to
-                  : link.to === '/'
-                    ? location.pathname === '/'
-                    : location.pathname === link.to && !anyQueryLinkActive
-
-                return (
-                  <Link
-                    key={link.label}
-                    to={link.to}
-                    className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-200 whitespace-nowrap
-                      ${isActive
-                        ? 'bg-white text-orange-600 shadow-sm'
-                        : 'text-gray-700 hover:text-gray-900 hover:bg-white/50'
-                      }`}
-                  >
-                    {link.label}
-                  </Link>
-                )
-              })}
+            <div
+              ref={navBarRef}
+              className="relative flex items-center bg-gray-900/10 backdrop-blur-sm border border-gray-900/5 rounded-full px-1.5 py-1.5 gap-0.5"
+            >
+              {/* Sliding pill indicator */}
+              <span
+                className="absolute rounded-full bg-white shadow-sm pointer-events-none"
+                style={{
+                  left: indicator.left,
+                  width: indicator.width,
+                  top: 6,
+                  bottom: 6,
+                  opacity: indicator.ready ? 1 : 0,
+                  transition: indicator.animate
+                    ? 'left 0.3s cubic-bezier(0.4,0,0.2,1), width 0.3s cubic-bezier(0.4,0,0.2,1), opacity 0.2s'
+                    : 'opacity 0.2s',
+                }}
+              />
+              {NAV_LINKS.map((link, idx) => (
+                <Link
+                  key={link.label}
+                  to={link.to}
+                  ref={(el) => (linkRefs.current[idx] = el)}
+                  className={`relative z-10 px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors duration-200
+                    ${idx === activeIdx
+                      ? 'text-orange-600'
+                      : 'text-gray-700 hover:text-gray-900'
+                    }`}
+                >
+                  {link.label}
+                </Link>
+              ))}
             </div>
           </div>
 
@@ -418,7 +459,7 @@ export default function Header() {
               </div>
             </form>
 
-            {navLinks.map((link) => (
+            {NAV_LINKS.map((link) => (
               <Link
                 key={link.label}
                 to={link.to}

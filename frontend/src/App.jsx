@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
+import Header from './components/Header'
 import Home from './pages/Home'
 import Products from './pages/Products'
 import ProductDetail from './pages/ProductDetail'
@@ -48,6 +49,12 @@ function ProtectedRoute({ roles, children }) {
 
 const CUSTOMER_PATHS = ['/', '/san-pham', '/gio-hang', '/thanh-toan', '/khuyen-mai', '/tai-khoan', '/blog', '/dat-hang-thanh-cong']
 
+function HeaderGate() {
+  const { pathname } = useLocation()
+  const hide = pathname.startsWith('/admin') || pathname.startsWith('/nhan-vien')
+  return hide ? null : <Header />
+}
+
 function ChatbotGate() {
   const { pathname } = useLocation()
   const show = CUSTOMER_PATHS.some((p) =>
@@ -59,6 +66,7 @@ function ChatbotGate() {
 export default function App() {
   return (
     <>
+      <HeaderGate />
       <Routes>
         <Route path="/" element={<CustomerRoute><Home /></CustomerRoute>} />
         <Route path="/san-pham" element={<CustomerRoute><Products /></CustomerRoute>} />

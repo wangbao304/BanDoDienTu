@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { ShoppingCart, Star, Package, ChevronLeft, Plus, Minus, Tag, LogIn, Reply } from 'lucide-react'
-import Header from '../components/Header'
 import Footer from '../components/Footer'
 import { sanPhamAPI, danhGiaAPI } from '../services/api'
 import { useCart } from '../context/CartContext'
@@ -62,7 +61,7 @@ export default function ProductDetail() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-cyan-50">
-        <Header />
+
         <div className="max-w-7xl mx-auto px-6 py-12">
           <div className="grid lg:grid-cols-2 gap-12">
             <div className="bg-white rounded-2xl h-96 animate-pulse shadow-lg"></div>
@@ -79,7 +78,7 @@ export default function ProductDetail() {
   if (!product) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-cyan-50">
-        <Header />
+
         <div className="max-w-7xl mx-auto px-6 py-20 text-center">
           <Package className="w-20 h-20 text-gray-300 mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-gray-700 mb-2">Không tìm thấy sản phẩm</h2>
@@ -92,8 +91,6 @@ export default function ProductDetail() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-cyan-50">
-      <Header />
-
       <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 py-6 sm:py-10">
         {/* Breadcrumb */}
         <div className="flex items-center space-x-2 text-xs sm:text-sm text-gray-500 mb-5 sm:mb-8">

@@ -1,7 +1,6 @@
 import { useLocation, Link, useNavigate } from 'react-router-dom'
 import { useEffect } from 'react'
 import { CheckCircle, Package, Home, ShoppingBag } from 'lucide-react'
-import Header from '../components/Header'
 import Footer from '../components/Footer'
 
 export default function DatHangThanhCong() {
@@ -19,7 +18,7 @@ export default function DatHangThanhCong() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-cyan-50 flex flex-col">
-      <Header />
+      
       <div className="flex-1 flex items-center justify-center px-6 py-16">
         <div className="bg-white rounded-3xl shadow-2xl p-10 w-full max-w-md animate-scale-in text-center">
 

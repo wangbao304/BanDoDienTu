@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Search, Clock, Heart, MessageCircle, Star, ChevronLeft, ChevronRight, Tag, TrendingUp, BookOpen } from 'lucide-react'
-import Header from '../components/Header'
 import Footer from '../components/Footer'
 import { usePosts } from '../context/PostsContext'
 
@@ -126,7 +125,7 @@ export default function Blog() {
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
-      <Header />
+      
 
       {/* Hero */}
       <div className="relative overflow-hidden" style={{ background: 'linear-gradient(135deg, #fff7ed 0%, #ecfeff 100%)' }}>

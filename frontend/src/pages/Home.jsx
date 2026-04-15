@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import Header from '../components/Header'
 import Hero from '../components/Hero'
 import FeaturedProduct from '../components/FeaturedPost'
 import ProductCard from '../components/PostCard'
@@ -31,7 +30,7 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-cyan-50 overflow-x-hidden">
-      <Header />
+      
       <Hero />
 
       {loading ? (

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import { CheckCircle, XCircle, RefreshCw } from 'lucide-react'
-import Header from '../components/Header'
 import Footer from '../components/Footer'
 import { useCart } from '../context/CartContext'
 
@@ -36,7 +35,7 @@ export default function MomoKetQua() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-cyan-50">
-      <Header />
+      
       <div className="max-w-lg mx-auto px-6 py-24 text-center">
         <div className="bg-white rounded-3xl shadow-2xl p-12 animate-scale-in">
 

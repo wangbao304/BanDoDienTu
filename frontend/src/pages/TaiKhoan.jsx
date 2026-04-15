@@ -5,7 +5,6 @@ import {
   Eye, EyeOff, Phone, MapPin, Mail, Edit2, Save, X,
   Clock, Truck, CheckCheck, XCircle, ChevronRight
 } from 'lucide-react'
-import Header from '../components/Header'
 import Footer from '../components/Footer'
 import { useAuth } from '../context/AuthContext'
 import { donHangAPI } from '../services/api'
@@ -459,7 +458,7 @@ export default function TaiKhoan() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-cyan-50">
-      <Header />
+      
 
       <div className="max-w-5xl mx-auto px-6 sm:px-8 lg:px-12 py-10">
         <h1 className="text-3xl font-bold text-gray-900 mb-8">Tài khoản của tôi</h1>

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Tag, Copy, Check, Clock, Percent, BadgePercent, Zap, ChevronRight, ShoppingCart, AlertCircle, CheckCircle } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import Header from '../components/Header'
 import Footer from '../components/Footer'
 import { khuyenMaiAPI } from '../services/api'
 
@@ -243,7 +242,7 @@ export default function KhuyenMai() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-cyan-50">
-      <Header />
+      
 
       {/* Hero banner */}
       <section className="relative overflow-hidden bg-gradient-to-r from-orange-600 via-red-500 to-cyan-600 py-10 sm:py-16 lg:py-24">

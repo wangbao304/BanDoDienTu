@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { Search, SlidersHorizontal, Package, Grid3x3, LayoutList, ChevronRight, Cpu, Wifi, Zap, Circle, Monitor, Battery, Settings, Wrench, X } from 'lucide-react'
-import Header from '../components/Header'
 import Footer from '../components/Footer'
 import ProductCard from '../components/PostCard'
 import { sanPhamAPI, danhMucAPI } from '../services/api'
@@ -351,7 +350,7 @@ export default function Products() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-cyan-50">
-      <Header />
+      
 
       {/* Tab switcher */}
       <div className="border-b border-gray-100 bg-white/70 backdrop-blur-sm">

@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ChevronLeft, Percent, Truck, CreditCard, Smartphone, RefreshCw, CheckCircle, UserCheck } from 'lucide-react'
-import Header from '../components/Header'
 import Footer from '../components/Footer'
 import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
@@ -168,7 +167,7 @@ export default function Checkout() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-cyan-50">
-      <Header />
+      
       <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 py-6 sm:py-12">
         <Link to="/gio-hang" className="flex items-center space-x-1 text-orange-600 hover:text-orange-700 font-medium mb-5 sm:mb-8">
           <ChevronLeft className="w-4 h-4" />

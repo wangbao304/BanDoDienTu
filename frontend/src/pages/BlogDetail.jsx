@@ -4,7 +4,6 @@ import {
   Clock, Heart, MessageCircle, Star, ArrowLeft, Tag, Share2,
   Copy, CheckCheck, BookOpen, ChevronRight, Send, Loader2, Trash2, LogIn
 } from 'lucide-react'
-import Header from '../components/Header'
 import Footer from '../components/Footer'
 import { usePosts } from '../context/PostsContext'
 import { useAuth } from '../context/AuthContext'
@@ -286,7 +285,7 @@ export default function BlogDetail() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex flex-col">
-        <Header />
+
         <div className="max-w-3xl mx-auto px-6 py-12 w-full flex-1">
           <div className="animate-pulse space-y-4">
             <div className="h-6 bg-gray-200 rounded w-1/4" />
@@ -306,7 +305,7 @@ export default function BlogDetail() {
   if (!post) {
     return (
       <div className="min-h-screen bg-gray-50 flex flex-col">
-        <Header />
+
         <div className="flex-1 flex flex-col items-center justify-center py-20 text-center px-6">
           <BookOpen size={56} className="text-gray-300 mb-4" />
           <h2 className="text-xl font-bold text-gray-700 mb-2">Không tìm thấy bài viết</h2>
@@ -324,8 +323,6 @@ export default function BlogDetail() {
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
-      <Header />
-
       {/* Breadcrumb */}
       <div className="max-w-4xl mx-auto px-6 sm:px-8 py-4 w-full">
         <div className="flex items-center gap-1.5 text-sm text-gray-400">
