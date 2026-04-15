@@ -30,7 +30,7 @@ export default function AdminDanhGia() {
  setLoading(true)
  try {
  const res = await adminAPI.get('/danh-gia')
- setReviews(res.data)
+ setReviews(Array.isArray(res.data) ? res.data : [])
  } catch { }
  setLoading(false)
  }, [])

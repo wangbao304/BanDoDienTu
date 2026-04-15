@@ -343,7 +343,7 @@ export default function Products() {
     if (searchParams.get('danh_muc')) params.danh_muc = searchParams.get('danh_muc')
 
     sanPhamAPI.getAll(params)
-      .then((res) => setProducts(res.data))
+      .then((res) => setProducts(Array.isArray(res.data) ? res.data : []))
       .catch(() => setProducts([]))
       .finally(() => setLoading(false))
   }, [searchParams])

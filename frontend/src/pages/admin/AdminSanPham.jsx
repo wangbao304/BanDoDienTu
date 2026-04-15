@@ -335,8 +335,8 @@ export default function AdminSanPham() {
  setLoading(true)
  try {
  const [spRes, dmRes] = await Promise.all([sanPhamAPI.getAll(), danhMucAPI.getAll()])
- setProducts(spRes.data)
- setDanhMucs(dmRes.data)
+ setProducts(Array.isArray(spRes.data) ? spRes.data : [])
+ setDanhMucs(Array.isArray(dmRes.data) ? dmRes.data : [])
  } catch {
  showToast('Không thể tải dữ liệu', 'error')
  } finally {

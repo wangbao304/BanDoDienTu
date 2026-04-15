@@ -85,7 +85,7 @@ export default function Header() {
     if (!user) return
     try {
       const res = await api.get('/thong-bao')
-      setNotifications(res.data)
+      setNotifications(Array.isArray(res.data) ? res.data : [])
     } catch { }
   }, [user])
 

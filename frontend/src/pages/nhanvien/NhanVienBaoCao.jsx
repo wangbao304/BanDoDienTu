@@ -257,7 +257,7 @@ export default function NhanVienBaoCao() {
  try {
  if (user?._id) {
  const res = await api.get(`/bao-cao/cua-toi/${user._id}`)
- setReports(res.data)
+ setReports(Array.isArray(res.data) ? res.data : [])
  } else {
  setReports(MOCK_REPORTS)
  }

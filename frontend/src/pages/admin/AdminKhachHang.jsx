@@ -428,7 +428,7 @@ export default function AdminKhachHang() {
  setLoading(true)
  try {
  const res = await nguoiDungAPI.getAll()
- setUsers(res.data)
+ setUsers(Array.isArray(res.data) ? res.data : [])
  } catch {
  // Dùng dữ liệu mẫu khi chưa đăng nhập admin
  setUsers(MOCK_USERS)

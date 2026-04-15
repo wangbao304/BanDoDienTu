@@ -29,7 +29,7 @@ export default function NhanVienDanhGia() {
  setLoading(true)
  try {
  const res = await api.get('/danh-gia')
- setReviews(res.data)
+ setReviews(Array.isArray(res.data) ? res.data : [])
  } catch { }
  setLoading(false)
  }, [])

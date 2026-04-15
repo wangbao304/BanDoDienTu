@@ -19,8 +19,8 @@ export default function Home() {
       sanPhamAPI.getAll({ trang_thai: true }),
       danhMucAPI.getAll(),
     ]).then(([spRes, dmRes]) => {
-      setProducts(spRes.data)
-      setCategories(dmRes.data)
+      setProducts(Array.isArray(spRes.data) ? spRes.data : [])
+      setCategories(Array.isArray(dmRes.data) ? dmRes.data : [])
     }).catch(() => {}).finally(() => setLoading(false))
   }, [])
 
