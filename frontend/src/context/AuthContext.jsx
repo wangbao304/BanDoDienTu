@@ -29,9 +29,12 @@ export function AuthProvider({ children }) {
   const closeModal = useCallback(() => setModalOpen(false), [])
 
   const login = async (email, mat_khau) => {
-    // Xóa giỏ hàng cũ trước khi đăng nhập tài khoản mới
-    localStorage.removeItem('cart')
-    window.dispatchEvent(new Event('cart:clear'))
+    // Chỉ xóa giỏ hàng khi đang đổi tài khoản (đã đăng nhập sẵn)
+    // Khách vãng lai đăng nhập lần đầu → giữ nguyên giỏ hàng đã thêm
+    if (user) {
+      localStorage.removeItem('cart')
+      window.dispatchEvent(new Event('cart:clear'))
+    }
     const res = await api.post('/nguoi-dung/dang-nhap', { email, mat_khau })
     const userData = res.data
     setUser(userData)
