@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ChevronLeft, Percent, Truck, CreditCard, Smartphone, RefreshCw, CheckCircle } from 'lucide-react'
+import { ChevronLeft, Percent, Truck, CreditCard, Smartphone, RefreshCw, CheckCircle, UserCheck } from 'lucide-react'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
 import { useCart } from '../context/CartContext'
+import { useAuth } from '../context/AuthContext'
 import { donHangAPI, khuyenMaiAPI, momoAPI } from '../services/api'
 
 function formatPrice(price) {
@@ -40,12 +41,30 @@ const PAYMENT_METHODS = [
 
 export default function Checkout() {
   const { items, tongTien, xoaGioHang } = useCart()
+  const { user } = useAuth()
   const navigate = useNavigate()
 
   const [form, setForm] = useState({
     ho_ten: '', email: '', so_dien_thoai: '', dia_chi_giao: '',
     phuong_thuc_tt: 'cod',
   })
+  const [autoFilled, setAutoFilled] = useState(false)
+
+  // Auto-fill từ thông tin tài khoản khi đã đăng nhập
+  useEffect(() => {
+    if (user) {
+      setForm(f => ({
+        ...f,
+        ho_ten: user.ho_ten || f.ho_ten,
+        email: user.email || f.email,
+        so_dien_thoai: user.so_dien_thoai || f.so_dien_thoai,
+        dia_chi_giao: user.dia_chi || f.dia_chi_giao,
+      }))
+      if (user.ho_ten || user.so_dien_thoai || user.dia_chi) {
+        setAutoFilled(true)
+      }
+    }
+  }, [user])
   const [maCode, setMaCode] = useState('')
   const [coupon, setCoupon] = useState(null)
   const [couponError, setCouponError] = useState('')
@@ -161,6 +180,16 @@ export default function Checkout() {
         <div className="grid lg:grid-cols-3 gap-6 sm:gap-8">
           {/* Form */}
           <form onSubmit={handleSubmit} className="lg:col-span-2 space-y-6">
+
+            {/* Banner auto-fill */}
+            {autoFilled && (
+              <div className="flex items-center gap-3 px-4 py-3 bg-green-50 border border-green-200 rounded-2xl">
+                <UserCheck className="w-5 h-5 text-green-600 flex-shrink-0" />
+                <p className="text-sm text-green-700">
+                  Thông tin đã được điền tự động từ tài khoản của bạn. Kiểm tra lại trước khi đặt hàng.
+                </p>
+              </div>
+            )}
 
             {/* Thông tin giao hàng */}
             <div className="bg-white rounded-2xl shadow-lg p-6">

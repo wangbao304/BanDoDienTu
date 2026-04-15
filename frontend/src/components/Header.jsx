@@ -1,9 +1,9 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { Search, Menu, X, ShoppingCart, Cpu, ChevronDown, LogOut, User, Package, Bell, ShoppingBag, Star } from 'lucide-react'
 import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
-import api from '../services/api'
+import api, { sanPhamAPI } from '../services/api'
 
 const LOAI_ICON = {
   don_hang: <ShoppingBag className="w-4 h-4 text-blue-500" />,
@@ -12,17 +12,27 @@ const LOAI_ICON = {
   he_thong: <Bell className="w-4 h-4 text-gray-400" />,
 }
 
+function formatPrice(price) {
+  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price)
+}
+
 export default function Header() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
+  const [suggestions, setSuggestions] = useState([])
+  const [showSuggestions, setShowSuggestions] = useState(false)
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
   const [notifications, setNotifications] = useState([])
   const { tongSoLuong } = useCart()
   const { user, logout, openLogin, openRegister } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const userMenuRef = useRef(null)
   const notifRef = useRef(null)
+  const searchRef = useRef(null)
+  const debounceRef = useRef(null)
 
   const unreadCount = notifications.filter((n) => !n.da_doc).length
 
@@ -42,11 +52,41 @@ export default function Header() {
     return () => clearInterval(interval)
   }, [fetchNotifications, user])
 
+  // Debounce fetch gợi ý tìm kiếm
+  useEffect(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current)
+    if (searchQuery.trim().length < 2) {
+      setSuggestions([])
+      setShowSuggestions(false)
+      return
+    }
+    debounceRef.current = setTimeout(async () => {
+      setSuggestionsLoading(true)
+      try {
+        const res = await sanPhamAPI.getAll({ search: searchQuery.trim(), trang_thai: true })
+        setSuggestions(res.data.slice(0, 6))
+        setShowSuggestions(true)
+      } catch {
+        setSuggestions([])
+      } finally {
+        setSuggestionsLoading(false)
+      }
+    }, 300)
+    return () => clearTimeout(debounceRef.current)
+  }, [searchQuery])
+
+  const handleSuggestionClick = (sp) => {
+    setShowSuggestions(false)
+    setSearchQuery('')
+    navigate(`/san-pham/${sp._id}`)
+  }
+
   // Đóng dropdowns khi click ra ngoài
   useEffect(() => {
     const handler = (e) => {
       if (userMenuRef.current && !userMenuRef.current.contains(e.target)) setUserMenuOpen(false)
       if (notifRef.current && !notifRef.current.contains(e.target)) setNotifOpen(false)
+      if (searchRef.current && !searchRef.current.contains(e.target)) setShowSuggestions(false)
     }
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
@@ -77,6 +117,7 @@ export default function Header() {
     if (searchQuery.trim()) {
       navigate(`/san-pham?search=${encodeURIComponent(searchQuery.trim())}`)
       setSearchQuery('')
+      setShowSuggestions(false)
       setMobileOpen(false)
     }
   }
@@ -101,7 +142,7 @@ export default function Header() {
 
   return (
     <>
-    <header className="fixed w-full left-0 top-0 z-50 backdrop-blur-xl bg-white/80 border-b border-orange-100">
+    <header className="fixed w-full left-0 top-0 z-50 backdrop-blur-2xl bg-white/40 border-b border-white/20 shadow-[0_1px_24px_0_rgba(0,0,0,0.06)]">
       <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
         <nav className="flex items-center justify-between h-16 sm:h-20">
           {/* Logo */}
@@ -118,31 +159,81 @@ export default function Header() {
           </Link>
 
           {/* Desktop Nav */}
-          <div className="hidden lg:flex items-center space-x-8">
-            {navLinks.map((link) => (
-              <Link
-                key={link.label}
-                to={link.to}
-                className="text-gray-600 hover:text-orange-600 font-medium transition-colors"
-              >
-                {link.label}
-              </Link>
-            ))}
+          <div className="hidden lg:flex items-center">
+            <div className="flex items-center bg-gray-100 rounded-full px-1.5 py-1.5 gap-0.5">
+              {navLinks.map((link) => {
+                const isActive = location.pathname === link.to ||
+                  (link.to !== '/' && location.pathname + location.search === link.to)
+                return (
+                  <Link
+                    key={link.label}
+                    to={link.to}
+                    className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-200 whitespace-nowrap
+                      ${isActive
+                        ? 'bg-white text-orange-600 shadow-sm'
+                        : 'text-gray-600 hover:text-gray-900 hover:bg-white/60'
+                      }`}
+                  >
+                    {link.label}
+                  </Link>
+                )
+              })}
+            </div>
           </div>
 
           {/* Actions */}
           <div className="flex items-center space-x-3">
             {/* Search */}
             <form onSubmit={handleSearch} className="hidden sm:flex items-center">
-              <div className="relative">
+              <div className="relative" ref={searchRef}>
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
                   placeholder="Tìm linh kiện..."
                   className="pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-full focus:outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100 w-44 focus:w-56 transition-all"
                 />
                 <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+
+                {/* Dropdown gợi ý */}
+                {showSuggestions && (
+                  <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-xl border border-gray-100 z-50 overflow-hidden min-w-[280px]">
+                    {suggestionsLoading ? (
+                      <div className="px-4 py-3 text-sm text-gray-400 text-center">Đang tìm...</div>
+                    ) : suggestions.length === 0 ? (
+                      <div className="px-4 py-3 text-sm text-gray-400 text-center">Không tìm thấy sản phẩm</div>
+                    ) : (
+                      <>
+                        {suggestions.map((sp) => (
+                          <button
+                            key={sp._id}
+                            type="button"
+                            onClick={() => handleSuggestionClick(sp)}
+                            className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-orange-50 transition-colors text-left"
+                          >
+                            <div className="w-9 h-9 rounded-lg bg-gray-100 flex-shrink-0 overflow-hidden">
+                              {sp.hinh_anh
+                                ? <img src={sp.hinh_anh} alt={sp.ten_san_pham} className="w-full h-full object-cover" />
+                                : <span className="w-full h-full flex items-center justify-center text-gray-300 text-base">📦</span>
+                              }
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium text-gray-800 truncate">{sp.ten_san_pham}</p>
+                              <p className="text-xs text-orange-500 font-semibold">{formatPrice(sp.gia_ban)}</p>
+                            </div>
+                          </button>
+                        ))}
+                        <button
+                          type="submit"
+                          className="w-full px-4 py-2.5 text-sm text-orange-600 font-medium hover:bg-orange-50 border-t border-gray-100 transition-colors text-left"
+                        >
+                          Xem tất cả kết quả cho "{searchQuery}"
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
             </form>
 
