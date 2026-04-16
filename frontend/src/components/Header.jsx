@@ -41,6 +41,7 @@ export default function Header() {
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [suggestionsLoading, setSuggestionsLoading] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
+  const [mobileUserMenuOpen, setMobileUserMenuOpen] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
   const [notifications, setNotifications] = useState([])
   const { tongSoLuong } = useCart()
@@ -48,6 +49,7 @@ export default function Header() {
   const navigate = useNavigate()
   const location = useLocation()
   const userMenuRef = useRef(null)
+  const mobileUserMenuRef = useRef(null)
   const notifRef = useRef(null)
   const searchRef = useRef(null)
   const debounceRef = useRef(null)
@@ -130,6 +132,7 @@ export default function Header() {
   useEffect(() => {
     const handler = (e) => {
       if (userMenuRef.current && !userMenuRef.current.contains(e.target)) setUserMenuOpen(false)
+      if (mobileUserMenuRef.current && !mobileUserMenuRef.current.contains(e.target)) setMobileUserMenuOpen(false)
       if (notifRef.current && !notifRef.current.contains(e.target)) setNotifOpen(false)
       if (searchRef.current && !searchRef.current.contains(e.target)) setShowSuggestions(false)
     }
@@ -360,6 +363,61 @@ export default function Header() {
                 </span>
               )}
             </Link>
+
+            {/* User icon — hiển thị trên mobile, ẩn trên sm trở lên (sm đã có avatar dropdown) */}
+            <div className="relative sm:hidden" ref={mobileUserMenuRef}>
+              <button
+                onClick={() => {
+                  if (!user) { openLogin(); return }
+                  setMobileUserMenuOpen(v => !v)
+                }}
+                className="relative p-2 hover:bg-orange-100 rounded-lg transition-colors group"
+              >
+                {user ? (
+                  <div className="w-6 h-6 bg-gradient-to-br from-orange-400 to-cyan-400 rounded-full flex items-center justify-center text-white text-[10px] font-bold">
+                    {initials}
+                  </div>
+                ) : (
+                  <User className="w-5 h-5 text-gray-600 group-hover:text-orange-600" />
+                )}
+              </button>
+
+              {mobileUserMenuOpen && user && (
+                <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-2xl shadow-xl border border-gray-100 py-1.5 animate-scale-in z-50">
+                  {/* User info */}
+                  <div className="px-4 py-3 border-b border-gray-100">
+                    <p className="font-semibold text-gray-900 text-sm truncate">{user.ho_ten}</p>
+                    <p className="text-xs text-gray-500 truncate">{user.email}</p>
+                  </div>
+                  {/* Menu items */}
+                  <Link
+                    to="/tai-khoan"
+                    onClick={() => setMobileUserMenuOpen(false)}
+                    className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition-colors"
+                  >
+                    <User className="w-4 h-4 flex-shrink-0" />
+                    <span>Chỉnh sửa thông tin</span>
+                  </Link>
+                  <Link
+                    to="/tai-khoan?tab=donhang"
+                    onClick={() => setMobileUserMenuOpen(false)}
+                    className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition-colors"
+                  >
+                    <Package className="w-4 h-4 flex-shrink-0" />
+                    <span>Đơn hàng của tôi</span>
+                  </Link>
+                  <div className="border-t border-gray-100 mt-1 pt-1">
+                    <button
+                      onClick={() => { handleLogout(); setMobileUserMenuOpen(false) }}
+                      className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                    >
+                      <LogOut className="w-4 h-4 flex-shrink-0" />
+                      <span>Đăng xuất</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
 
             {/* Auth area */}
             {user ? (
