@@ -29,6 +29,7 @@ import AdminPhanTich from './pages/admin/AdminPhanTich'
 import AdminCaiDat from './pages/admin/AdminCaiDat'
 import NhanVienDanhGia from './pages/nhanvien/NhanVienDanhGia'
 import ChatbotWidget from './components/ChatbotWidget'
+import DatLaiMatKhau from './pages/DatLaiMatKhau'
 
 /* ─── Chặn admin/nhân viên vào trang khách hàng ─── */
 function CustomerRoute({ children }) {
@@ -90,6 +91,7 @@ export default function App() {
         <Route path="/admin/phan-tich" element={<ProtectedRoute roles={['admin']}><AdminPhanTich /></ProtectedRoute>} />
         <Route path="/admin/cai-dat" element={<ProtectedRoute roles={['admin']}><AdminCaiDat /></ProtectedRoute>} />
         <Route path="/thanh-toan/ket-qua" element={<MomoKetQua />} />
+        <Route path="/dat-lai-mat-khau" element={<DatLaiMatKhau />} />
         <Route path="/nhan-vien" element={<ProtectedRoute roles={['nhan_vien', 'staff']}><NhanVienDashboard /></ProtectedRoute>} />
         <Route path="/nhan-vien/don-hang" element={<ProtectedRoute roles={['nhan_vien', 'staff']}><NhanVienDonHang /></ProtectedRoute>} />
         <Route path="/nhan-vien/san-pham" element={<ProtectedRoute roles={['nhan_vien', 'staff']}><NhanVienSanPham /></ProtectedRoute>} />

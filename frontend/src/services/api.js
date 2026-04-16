@@ -72,6 +72,8 @@ export const nguoiDungAPI = {
   getById: (id) => api.get(`/nguoi-dung/${id}`),
   update: (id, data) => api.put(`/nguoi-dung/${id}`, data),
   doiMatKhau: (id, data) => api.put(`/nguoi-dung/${id}/doi-mat-khau`, data),
+  quenMatKhau: (email) => api.post('/nguoi-dung/quen-mat-khau', { email }),
+  datLaiMatKhau: (token, mat_khau_moi) => api.post('/nguoi-dung/dat-lai-mat-khau', { token, mat_khau_moi }),
   // Admin-only — dùng skipAuthModal để không mở modal đăng nhập khách hàng
   getAll: () => api.get('/nguoi-dung', { skipAuthModal: true }),
   delete: (id) => api.delete(`/nguoi-dung/${id}`, { skipAuthModal: true }),

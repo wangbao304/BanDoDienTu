@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
-import { Home, ShoppingBag, Package, Users, FileText, Monitor, BarChart2, Tag, Inbox, Star, Settings } from 'lucide-react'
+import { Home, ShoppingBag, Package, Users, FileText, Monitor, BarChart2, Tag, Inbox, Star, Settings, X } from 'lucide-react'
 
 const NAV = [
   { icon: Home, label: 'Tổng quan', to: '/admin' },
@@ -24,13 +24,14 @@ const NAV_BOTTOM = [
   { icon: Settings, label: 'Cài đặt', to: '/admin/cai-dat' },
 ]
 
-function NavItem({ icon: Icon, label, to, badge }) {
+function NavItem({ icon: Icon, label, to, badge, onClose }) {
   const { pathname } = useLocation()
   const active = pathname === to
 
   return (
     <Link
       to={to}
+      onClick={onClose}
       className={`flex items-center gap-[9px] px-[10px] py-2 rounded-[7px] cursor-pointer mb-px text-[13px] transition-all duration-150 ${
         active
           ? 'bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 font-medium shadow-sm'
@@ -48,12 +49,13 @@ function NavItem({ icon: Icon, label, to, badge }) {
   )
 }
 
-function SubNavItem({ label, to }) {
+function SubNavItem({ label, to, onClose }) {
   const { pathname } = useLocation()
   const active = pathname === to
   return (
     <Link
       to={to}
+      onClick={onClose}
       className={`flex items-center px-[10px] py-[6px] pl-6 rounded-[7px] cursor-pointer mb-px text-xs transition-all duration-150 ${
         active
           ? 'bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 font-medium'
@@ -65,46 +67,67 @@ function SubNavItem({ label, to }) {
   )
 }
 
-export default function AdminSidebar() {
+export default function AdminSidebar({ open, onClose }) {
   return (
-    <aside
-      className="admin-sidebar bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-700 flex flex-col h-screen overflow-y-auto flex-shrink-0 transition-colors duration-200"
-      style={{ width: 220, minWidth: 220 }}
-    >
-      {/* Logo */}
-      <div className="flex items-center gap-[10px] px-4 py-[18px] border-b border-gray-100 dark:border-gray-700/60">
-        <div className="w-[30px] h-[30px] bg-blue-600 rounded-lg flex items-center justify-center flex-shrink-0">
-          <svg width="17" height="17" viewBox="0 0 20 20" fill="white">
-            <path d="M3 3h14a1 1 0 010 2H3a1 1 0 010-2zm0 6h14a1 1 0 010 2H3a1 1 0 010-2zm0 6h8a1 1 0 010 2H3a1 1 0 010-2z" />
-          </svg>
-        </div>
-        <span className="text-[15px] font-semibold text-gray-900 dark:text-gray-100">Quản trị</span>
-      </div>
+    <>
+      {/* Overlay backdrop — chỉ hiện trên mobile khi sidebar mở */}
+      {open && (
+        <div
+          className="fixed inset-0 bg-black/40 z-30 md:hidden"
+          onClick={onClose}
+        />
+      )}
 
-      {/* Nav chính */}
-      <nav className="p-[10px] flex-1">
-        {NAV.map(item => <NavItem key={item.to} {...item} />)}
-
-        <div className="text-[10px] font-medium text-gray-400 dark:text-gray-500 uppercase tracking-[0.7px] px-[10px] pt-[10px] pb-1">
-          {NAV_SUB_TITLE}
-        </div>
-        {NAV_SUB.map(item => <SubNavItem key={item.to} {...item} />)}
-
-        {NAV_BOTTOM.map(item => <NavItem key={item.to} {...item} />)}
-      </nav>
-
-      {/* Footer */}
-      <div className="p-3">
-        <Link to="/admin/cai-dat" className="flex items-center gap-[9px] px-[6px] py-2 border-t border-gray-100 dark:border-gray-700/60 hover:opacity-80 transition-opacity">
-          <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center text-[11px] font-semibold text-blue-600 dark:text-blue-400 flex-shrink-0">
-            QT
+      <aside
+        className={`
+          fixed md:static inset-y-0 left-0 z-40 md:z-auto
+          admin-sidebar bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-700
+          flex flex-col h-screen overflow-y-auto flex-shrink-0 transition-all duration-300 ease-in-out
+          ${open ? 'translate-x-0 shadow-2xl md:shadow-none' : '-translate-x-full md:translate-x-0'}
+        `}
+        style={{ width: 220, minWidth: 220 }}
+      >
+        {/* Logo + nút đóng trên mobile */}
+        <div className="flex items-center gap-[10px] px-4 py-[18px] border-b border-gray-100 dark:border-gray-700/60">
+          <div className="w-[30px] h-[30px] bg-blue-600 rounded-lg flex items-center justify-center flex-shrink-0">
+            <svg width="17" height="17" viewBox="0 0 20 20" fill="white">
+              <path d="M3 3h14a1 1 0 010 2H3a1 1 0 010-2zm0 6h14a1 1 0 010 2H3a1 1 0 010-2zm0 6h8a1 1 0 010 2H3a1 1 0 010-2z" />
+            </svg>
           </div>
-          <div>
-            <div className="text-xs font-medium text-gray-800 dark:text-gray-200">Quản trị viên</div>
-            <div className="text-[11px] text-gray-400 dark:text-gray-500">Cài đặt tài khoản</div>
+          <span className="text-[15px] font-semibold text-gray-900 dark:text-gray-100 flex-1">Quản trị</span>
+          <button
+            onClick={onClose}
+            className="md:hidden w-7 h-7 flex items-center justify-center rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+          >
+            <X size={15} className="text-gray-400" />
+          </button>
+        </div>
+
+        {/* Nav chính */}
+        <nav className="p-[10px] flex-1">
+          {NAV.map(item => <NavItem key={item.to} {...item} onClose={onClose} />)}
+
+          <div className="text-[10px] font-medium text-gray-400 dark:text-gray-500 uppercase tracking-[0.7px] px-[10px] pt-[10px] pb-1">
+            {NAV_SUB_TITLE}
           </div>
-        </Link>
-      </div>
-    </aside>
+          {NAV_SUB.map(item => <SubNavItem key={item.to} {...item} onClose={onClose} />)}
+
+          {NAV_BOTTOM.map(item => <NavItem key={item.to} {...item} onClose={onClose} />)}
+        </nav>
+
+        {/* Footer */}
+        <div className="p-3">
+          <Link to="/admin/cai-dat" onClick={onClose} className="flex items-center gap-[9px] px-[6px] py-2 border-t border-gray-100 dark:border-gray-700/60 hover:opacity-80 transition-opacity">
+            <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center text-[11px] font-semibold text-blue-600 dark:text-blue-400 flex-shrink-0">
+              QT
+            </div>
+            <div>
+              <div className="text-xs font-medium text-gray-800 dark:text-gray-200">Quản trị viên</div>
+              <div className="text-[11px] text-gray-400 dark:text-gray-500">Cài đặt tài khoản</div>
+            </div>
+          </Link>
+        </div>
+      </aside>
+    </>
   )
 }

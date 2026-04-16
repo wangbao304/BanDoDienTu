@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
-import { X, Mail, Lock, User, Eye, EyeOff, Cpu, AlertCircle, CheckCircle } from 'lucide-react'
+import { X, Mail, Lock, User, Eye, EyeOff, Cpu, AlertCircle, CheckCircle, ArrowLeft } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useNavigate } from 'react-router-dom'
+import { nguoiDungAPI } from '../services/api'
 
 export default function AuthModal() {
   const { modalOpen, modalTab, setModalTab, closeModal, login, register } = useAuth()
@@ -9,6 +10,7 @@ export default function AuthModal() {
 
   const [loginForm, setLoginForm] = useState({ email: '', mat_khau: '' })
   const [registerForm, setRegisterForm] = useState({ ho_ten: '', email: '', mat_khau: '', xac_nhan: '' })
+  const [forgotEmail, setForgotEmail] = useState('')
   const [showPass, setShowPass] = useState(false)
   const [showPassReg, setShowPassReg] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -58,6 +60,20 @@ export default function AuthModal() {
       }, 800)
     } catch (err) {
       setError(err.response?.data?.message || 'Đăng nhập thất bại. Thử lại.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleForgotPassword = async (e) => {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+    try {
+      await nguoiDungAPI.quenMatKhau(forgotEmail)
+      setSuccess('Nếu email tồn tại, bạn sẽ nhận được hướng dẫn trong vài phút.')
+    } catch {
+      setError('Có lỗi xảy ra. Vui lòng thử lại.')
     } finally {
       setLoading(false)
     }
@@ -200,7 +216,7 @@ export default function AuthModal() {
                     <input type="checkbox" className="accent-orange-500 w-3.5 h-3.5" />
                     <span className="text-gray-600">Ghi nhớ đăng nhập</span>
                   </label>
-                  <button type="button" className="text-orange-600 hover:text-orange-700 font-medium">
+                  <button type="button" onClick={() => setModalTab('forgot')} className="text-orange-600 hover:text-orange-700 font-medium">
                     Quên mật khẩu?
                   </button>
                 </div>
@@ -231,6 +247,56 @@ export default function AuthModal() {
                     Đăng ký ngay
                   </button>
                 </p>
+              </form>
+            )}
+
+            {/* ── FORGOT PASSWORD FORM ── */}
+            {modalTab === 'forgot' && (
+              <form onSubmit={handleForgotPassword} className="space-y-4">
+                <button
+                  type="button"
+                  onClick={() => setModalTab('login')}
+                  className="flex items-center space-x-1 text-sm text-gray-500 hover:text-gray-700 mb-2"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>Quay lại đăng nhập</span>
+                </button>
+
+                <p className="text-sm text-gray-600 leading-relaxed">
+                  Nhập email của bạn. Chúng tôi sẽ gửi link đặt lại mật khẩu (hiệu lực 15 phút).
+                </p>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1.5">Email</label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                    <input
+                      type="email"
+                      required
+                      autoFocus
+                      value={forgotEmail}
+                      onChange={(e) => setForgotEmail(e.target.value)}
+                      placeholder="email@example.com"
+                      className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100 transition-all"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full py-3.5 bg-gradient-to-r from-orange-500 to-cyan-500 text-white font-semibold rounded-xl hover:from-orange-600 hover:to-cyan-600 transition-all transform hover:scale-[1.02] shadow-lg disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none"
+                >
+                  {loading ? (
+                    <span className="flex items-center justify-center space-x-2">
+                      <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                      </svg>
+                      <span>Đang gửi...</span>
+                    </span>
+                  ) : 'Gửi link đặt lại mật khẩu'}
+                </button>
               </form>
             )}
 

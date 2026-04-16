@@ -1,10 +1,10 @@
 import { useState, useRef, useEffect } from 'react'
-import { Search, Sun, Moon, Bell, LogOut, User, ChevronDown } from 'lucide-react'
+import { Search, Sun, Moon, Bell, LogOut, User, ChevronDown, Menu } from 'lucide-react'
 import { useTheme } from '../../context/ThemeContext'
 import { useAuth } from '../../context/AuthContext'
 import { useNavigate } from 'react-router-dom'
 
-export default function AdminTopbar() {
+export default function AdminTopbar({ onToggleSidebar }) {
   const { dark, toggle } = useTheme()
   const { user, logout } = useAuth()
   const navigate = useNavigate()
@@ -30,8 +30,18 @@ export default function AdminTopbar() {
     : 'QT'
 
   return (
-    <header className="admin-topbar bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 px-6 h-[54px] flex items-center gap-[14px] flex-shrink-0 transition-colors duration-200">
-      <div className="flex items-center gap-2 bg-gray-100 dark:bg-gray-800 rounded-lg px-3 h-9 w-[280px] transition-colors duration-200">
+    <header className="admin-topbar bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 px-3 md:px-6 h-[54px] flex items-center gap-2 md:gap-[14px] flex-shrink-0 transition-colors duration-200">
+      {/* Hamburger — chỉ hiện trên mobile */}
+      <button
+        onClick={onToggleSidebar}
+        className="md:hidden w-9 h-9 flex items-center justify-center rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors flex-shrink-0"
+        aria-label="Mở menu"
+      >
+        <Menu size={18} className="text-gray-500 dark:text-gray-400" />
+      </button>
+
+      {/* Search bar — ẩn trên mobile */}
+      <div className="hidden md:flex items-center gap-2 bg-gray-100 dark:bg-gray-800 rounded-lg px-3 h-9 w-[280px] transition-colors duration-200">
         <Search size={13} className="text-gray-400 dark:text-gray-500" />
         <input
           type="text"
@@ -40,7 +50,14 @@ export default function AdminTopbar() {
         />
         <span className="text-[10px] text-gray-400 dark:text-gray-500 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded px-[5px] py-px transition-colors duration-200">⌘K</span>
       </div>
-      <div className="ml-auto flex items-center gap-[10px]">
+
+      {/* Tên trang — hiện trên mobile thay cho search */}
+      <span className="md:hidden text-sm font-semibold text-gray-800 dark:text-gray-100 flex-1 truncate">
+        TechParts
+      </span>
+
+      <div className="ml-auto flex items-center gap-2 md:gap-[10px]">
+        {/* Dark mode toggle */}
         <button
           onClick={toggle}
           className="w-9 h-9 rounded-full border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors duration-200"
@@ -51,6 +68,8 @@ export default function AdminTopbar() {
             : <Moon size={15} className="text-gray-400" />
           }
         </button>
+
+        {/* Bell */}
         <button className="w-9 h-9 rounded-full border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors duration-200 relative">
           <Bell size={15} className="text-gray-400 dark:text-gray-500" />
           <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white dark:border-gray-800" />
@@ -65,7 +84,7 @@ export default function AdminTopbar() {
             <div className="w-[34px] h-[34px] rounded-full bg-gradient-to-br from-orange-400 to-cyan-400 flex items-center justify-center text-xs font-semibold text-white">
               {initials}
             </div>
-            <ChevronDown size={13} className={`text-gray-400 transition-transform duration-200 ${menuOpen ? 'rotate-180' : ''}`} />
+            <ChevronDown size={13} className={`hidden md:block text-gray-400 transition-transform duration-200 ${menuOpen ? 'rotate-180' : ''}`} />
           </button>
 
           {menuOpen && (

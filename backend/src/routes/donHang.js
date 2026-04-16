@@ -1,6 +1,8 @@
 import express from 'express'
 import DonHang from '../models/DonHang.js'
+import NguoiDung from '../models/NguoiDung.js'
 import ThongBao from '../models/ThongBao.js'
+import { sendOrderConfirmationEmail, sendOrderStatusEmail } from '../utils/emailService.js'
 
 const router = express.Router()
 
@@ -52,7 +54,10 @@ router.post('/', async (req, res) => {
     const item = new DonHang(data)
     const saved = await item.save()
 
-    // Thông báo đặt hàng thành công
+    // Populate chi tiết sản phẩm để gửi email
+    const populated = await DonHang.findById(saved._id).populate('chi_tiet.san_pham_id', 'ten_san_pham')
+
+    // Thông báo trong app + email xác nhận đặt hàng
     if (nguoi_dung_id) {
       const msg = TRANG_THAI_MSG['cho_xac_nhan'](maDonHang)
       await ThongBao.create({
@@ -60,6 +65,23 @@ router.post('/', async (req, res) => {
         ...msg,
         loai: 'don_hang',
         lien_ket: '/tai-khoan?tab=donhang',
+      }).catch(() => {})
+
+      // Gửi email xác nhận
+      const user = await NguoiDung.findById(nguoi_dung_id).select('ho_ten email')
+      if (user?.email) {
+        sendOrderConfirmationEmail({
+          email: user.email,
+          ho_ten: user.ho_ten,
+          donHang: populated,
+        }).catch(() => {})
+      }
+    } else if (req.body.email_khach) {
+      // Khách vãng lai có để lại email
+      sendOrderConfirmationEmail({
+        email: req.body.email_khach,
+        ho_ten: req.body.ten_khach || 'Quý khách',
+        donHang: populated,
       }).catch(() => {})
     }
 
@@ -79,8 +101,9 @@ router.put('/:id/trang-thai', async (req, res) => {
     )
     if (!updated) return res.status(404).json({ message: 'Không tìm thấy đơn hàng' })
 
-    // Gửi thông báo cho khách hàng nếu có tài khoản
     const newStatus = req.body.trang_thai
+
+    // Thông báo trong app + email cập nhật trạng thái
     if (updated.nguoi_dung_id && TRANG_THAI_MSG[newStatus]) {
       const msg = TRANG_THAI_MSG[newStatus](updated.ma_don_hang)
       await ThongBao.create({
@@ -89,6 +112,17 @@ router.put('/:id/trang-thai', async (req, res) => {
         loai: 'don_hang',
         lien_ket: '/tai-khoan?tab=donhang',
       }).catch(() => {})
+
+      // Gửi email trạng thái
+      const user = await NguoiDung.findById(updated.nguoi_dung_id).select('ho_ten email')
+      if (user?.email) {
+        sendOrderStatusEmail({
+          email: user.email,
+          ho_ten: user.ho_ten,
+          ma_don_hang: updated.ma_don_hang,
+          trang_thai: newStatus,
+        }).catch(() => {})
+      }
     }
 
     res.json(updated)

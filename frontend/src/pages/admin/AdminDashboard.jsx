@@ -26,20 +26,32 @@ import api from '../../services/api'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, Tooltip)
 
+/* ─── Hook: theo dõi breakpoint mobile ─── */
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768)
+  useEffect(() => {
+    const handler = () => setIsMobile(window.innerWidth < 768)
+    window.addEventListener('resize', handler)
+    return () => window.removeEventListener('resize', handler)
+  }, [])
+  return isMobile
+}
+
 /* ═══════════════════════════════════════════════════════════
    WIDGET DEFINITIONS
-   cols: số cột chiếm trong grid 12 cột
+   cols: số cột chiếm trong grid 12 cột (desktop)
+   mobileCols: số cột chiếm trên mobile (12 = full width, 6 = 2 per row)
 ═══════════════════════════════════════════════════════════ */
 const WIDGET_DEFS = {
-  stat_views:    { cols: 3, label: 'Lượt Xem' },
-  stat_users:    { cols: 3, label: 'Khách Truy Cập' },
-  stat_clicks:   { cols: 3, label: 'Lượt Nhấp' },
-  stat_orders:   { cols: 3, label: 'Đơn Hàng' },
-  revenue:       { cols: 8, label: 'Doanh Thu' },
-  best_days:     { cols: 4, label: 'Ngày Bán Nhiều Nhất' },
-  customers:     { cols: 8, label: 'Khách Hàng' },
-  gauge:         { cols: 4, label: 'Tỷ Lệ Khách Quay Lại' },
-  top_products:  { cols: 12, label: 'Sản Phẩm Bán Chạy' },
+  stat_views:    { cols: 3, mobileCols: 6, label: 'Lượt Xem' },
+  stat_users:    { cols: 3, mobileCols: 6, label: 'Khách Truy Cập' },
+  stat_clicks:   { cols: 3, mobileCols: 6, label: 'Lượt Nhấp' },
+  stat_orders:   { cols: 3, mobileCols: 6, label: 'Đơn Hàng' },
+  revenue:       { cols: 8, mobileCols: 12, label: 'Doanh Thu' },
+  best_days:     { cols: 4, mobileCols: 12, label: 'Ngày Bán Nhiều Nhất' },
+  customers:     { cols: 8, mobileCols: 12, label: 'Khách Hàng' },
+  gauge:         { cols: 4, mobileCols: 12, label: 'Tỷ Lệ Khách Quay Lại' },
+  top_products:  { cols: 12, mobileCols: 12, label: 'Sản Phẩm Bán Chạy' },
 }
 const DEFAULT_ORDER = [
   'stat_views', 'stat_users', 'stat_clicks', 'stat_orders',
@@ -64,7 +76,7 @@ function StatCard({ label, displayValue, change, positive, iconBg, iconColor, ic
       onMouseLeave={() => setHovered(false)}
     >
       <div className="flex justify-between items-start mb-3">
-        <span className="text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">{label}</span>
+        <span className="text-xs text-gray-500 dark:text-gray-400">{label}</span>
         <div
           className="w-8 h-8 rounded-lg flex items-center justify-center transition-transform duration-300"
           style={{ background: iconBg, transform: hovered ? 'scale(1.15) rotate(6deg)' : undefined }}
@@ -164,7 +176,7 @@ function KhachHangCard() {
             style={{ background: item.bg }}>
             <div className="flex items-center gap-1.5 mb-1">
               <div className="w-[9px] h-[9px] rounded-sm" style={{ background: item.color }} />
-              <span className="text-[11px] text-gray-500 dark:text-gray-400 dark:text-gray-500">{item.label}</span>
+              <span className="text-[11px] text-gray-500">{item.label}</span>
             </div>
             <div className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-1.5">{item.count}</div>
             <div className="h-1 bg-white/70 rounded-full overflow-hidden">
@@ -195,7 +207,7 @@ function NgayHoatDongCard() {
       <CardHead title="Ngày Bán Nhiều Nhất" />
       <div className="text-lg font-semibold text-gray-900 dark:text-gray-100 text-center mb-1.5">8.162 đơn</div>
       <div className="flex items-end gap-2" style={{ height: 90 }}>
-        {NGAY_DATA.map((d, i) => {
+        {NGAY_DATA.map((d) => {
           const h = Math.round((d.val / MAX_NGAY) * 72)
           return (
             <div key={d.name} className="flex-1 flex flex-col items-center gap-1 group cursor-pointer">
@@ -206,7 +218,7 @@ function NgayHoatDongCard() {
                   background: d.hi ? 'linear-gradient(to top, #1d4ed8, #3b82f6)' : '#e4e9ff',
                   boxShadow: d.hi ? '0 2px 8px rgba(37,99,235,0.35)' : undefined,
                 }} />
-              <span className={`text-[10px] ${d.hi ? 'text-blue-600 font-medium' : 'text-gray-400 dark:text-gray-500 group-hover:text-gray-600 dark:text-gray-400 dark:text-gray-500'}`}>{d.name}</span>
+              <span className={`text-[10px] ${d.hi ? 'text-blue-600 font-medium' : 'text-gray-400 dark:text-gray-500 group-hover:text-gray-600'}`}>{d.name}</span>
             </div>
           )
         })}
@@ -278,43 +290,46 @@ function SPBanChayCard() {
   return (
     <Card>
       <CardHead title="Sản Phẩm Bán Chạy" />
-      <table className="w-full border-collapse">
-        <thead>
-          <tr>
-            {['Mã', 'Tên sản phẩm', 'Đã bán', 'Doanh thu', 'Đánh giá'].map(h => (
-              <th key={h} className="text-[10px] uppercase tracking-[0.5px] text-gray-400 dark:text-gray-500 font-medium pb-2.5 border-b border-gray-100 dark:border-gray-700/60 text-left px-2">{h}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {SP_BAN_CHAY.map((p, i) => (
-            <tr key={p.id} className="cursor-pointer transition-all duration-150"
-              style={{ background: hoveredRow === i ? '#f8faff' : 'transparent' }}
-              onMouseEnter={() => setHoveredRow(i)} onMouseLeave={() => setHoveredRow(null)}>
-              <td className="px-2 py-[11px] border-b border-gray-100 dark:border-gray-700/60 text-[11px] text-gray-400 dark:text-gray-500">{p.id}</td>
-              <td className="px-2 py-[11px] border-b border-gray-100 dark:border-gray-700/60">
-                <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-[6px] bg-gray-100 dark:bg-gray-700 flex items-center justify-center text-base flex-shrink-0 transition-transform duration-200"
-                    style={{ transform: hoveredRow === i ? 'scale(1.2) rotate(-4deg)' : undefined }}>
-                    {p.emoji}
-                  </div>
-                  <span className="text-xs text-gray-800 dark:text-gray-200 max-w-[160px] truncate font-medium">{p.name}</span>
-                </div>
-              </td>
-              <td className="px-2 py-[11px] border-b border-gray-100 dark:border-gray-700/60 text-xs text-gray-600 dark:text-gray-400 dark:text-gray-500">{p.sold}</td>
-              <td className={`px-2 py-[11px] border-b border-gray-100 dark:border-gray-700/60 text-xs font-semibold ${p.revenueUp ? 'text-green-600' : 'text-red-500'}`}>
-                <span className="flex items-center gap-1">
-                  {p.revenueUp ? <TrendingUp size={11} /> : <TrendingDown size={11} />}
-                  {p.revenue}
-                </span>
-              </td>
-              <td className="px-2 py-[11px] border-b border-gray-100 dark:border-gray-700/60 text-xs text-gray-700">
-                <span className="text-amber-400">★</span> {p.rating}
-              </td>
+      {/* overflow-x-auto: bảng cuộn ngang trên màn hình nhỏ */}
+      <div className="overflow-x-auto -mx-[18px] px-[18px]">
+        <table className="w-full border-collapse" style={{ minWidth: 420 }}>
+          <thead>
+            <tr>
+              {['Mã', 'Tên sản phẩm', 'Đã bán', 'Doanh thu', 'Đánh giá'].map(h => (
+                <th key={h} className="text-[10px] uppercase tracking-[0.5px] text-gray-400 dark:text-gray-500 font-medium pb-2.5 border-b border-gray-100 dark:border-gray-700/60 text-left px-2">{h}</th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {SP_BAN_CHAY.map((p, i) => (
+              <tr key={p.id} className="cursor-pointer transition-all duration-150"
+                style={{ background: hoveredRow === i ? '#f8faff' : 'transparent' }}
+                onMouseEnter={() => setHoveredRow(i)} onMouseLeave={() => setHoveredRow(null)}>
+                <td className="px-2 py-[11px] border-b border-gray-100 dark:border-gray-700/60 text-[11px] text-gray-400 dark:text-gray-500 whitespace-nowrap">{p.id}</td>
+                <td className="px-2 py-[11px] border-b border-gray-100 dark:border-gray-700/60">
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-[6px] bg-gray-100 dark:bg-gray-700 flex items-center justify-center text-base flex-shrink-0 transition-transform duration-200"
+                      style={{ transform: hoveredRow === i ? 'scale(1.2) rotate(-4deg)' : undefined }}>
+                      {p.emoji}
+                    </div>
+                    <span className="text-xs text-gray-800 dark:text-gray-200 max-w-[140px] truncate font-medium">{p.name}</span>
+                  </div>
+                </td>
+                <td className="px-2 py-[11px] border-b border-gray-100 dark:border-gray-700/60 text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap">{p.sold}</td>
+                <td className={`px-2 py-[11px] border-b border-gray-100 dark:border-gray-700/60 text-xs font-semibold whitespace-nowrap ${p.revenueUp ? 'text-green-600' : 'text-red-500'}`}>
+                  <span className="flex items-center gap-1">
+                    {p.revenueUp ? <TrendingUp size={11} /> : <TrendingDown size={11} />}
+                    {p.revenue}
+                  </span>
+                </td>
+                <td className="px-2 py-[11px] border-b border-gray-100 dark:border-gray-700/60 text-xs text-gray-700 whitespace-nowrap">
+                  <span className="text-amber-400">★</span> {p.rating}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </Card>
   )
 }
@@ -364,12 +379,15 @@ export function AdminAIWidget() {
   const handleKey = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3">
+    <div className="fixed bottom-4 right-4 md:bottom-6 md:right-6 z-50 flex flex-col items-end gap-3">
       {/* Chat window */}
       {open && (
         <div className={`bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-100 dark:border-gray-700/60 flex flex-col overflow-hidden transition-all duration-300 ${
-          minimized ? 'h-14 w-72' : 'w-80 sm:w-96 h-[560px]'
-        }`}>
+          minimized ? 'h-14 w-72' : 'h-[520px] md:h-[560px]'
+        }`}
+          /* Trên mobile: chiều rộng = màn hình - padding; desktop: cố định */
+          style={{ width: minimized ? 288 : 'min(calc(100vw - 2rem), 384px)' }}
+        >
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-blue-600 to-blue-500 flex-shrink-0">
             <div className="flex items-center gap-2">
@@ -414,7 +432,7 @@ export function AdminAIWidget() {
                       </div>
                       {m.role === 'user' && (
                         <div className="w-7 h-7 bg-gray-200 rounded-full flex items-center justify-center flex-shrink-0 mb-1">
-                          <User className="w-3.5 h-3.5 text-gray-600 dark:text-gray-400 dark:text-gray-500" />
+                          <User className="w-3.5 h-3.5 text-gray-600" />
                         </div>
                       )}
                     </div>
@@ -472,9 +490,9 @@ export function AdminAIWidget() {
       {/* Toggle button */}
       {!open && (
         <button onClick={() => { setOpen(true); setMinimized(false) }}
-          className="w-14 h-14 bg-gradient-to-br from-blue-600 to-blue-500 rounded-full shadow-lg hover:shadow-xl
+          className="w-12 h-12 md:w-14 md:h-14 bg-gradient-to-br from-blue-600 to-blue-500 rounded-full shadow-lg hover:shadow-xl
             flex items-center justify-center transition-all duration-300 hover:scale-105 relative">
-          <BarChart2 className="w-6 h-6 text-white" />
+          <BarChart2 className="w-5 h-5 md:w-6 md:h-6 text-white" />
           <span className="absolute top-0 right-0 w-3.5 h-3.5 bg-green-400 border-2 border-white rounded-full" />
         </button>
       )}
@@ -503,8 +521,9 @@ function renderWidgetContent(id) {
 /* ═══════════════════════════════════════════════════════════
    SORTABLE WIDGET WRAPPER
 ═══════════════════════════════════════════════════════════ */
-function SortableWidget({ id }) {
+function SortableWidget({ id, isMobile }) {
   const def = WIDGET_DEFS[id]
+  const cols = isMobile ? def.mobileCols : def.cols
   const {
     attributes, listeners,
     setNodeRef, setActivatorNodeRef,
@@ -516,7 +535,7 @@ function SortableWidget({ id }) {
     <div
       ref={setNodeRef}
       style={{
-        gridColumn: `span ${def.cols}`,
+        gridColumn: `span ${cols}`,
         transform: CSS.Transform.toString(transform),
         transition: transition || 'transform 220ms cubic-bezier(0.25,1,0.5,1)',
         opacity: isDragging ? 0.35 : 1,
@@ -526,17 +545,17 @@ function SortableWidget({ id }) {
       className="group"
       {...attributes}
     >
-      {/* Drag handle — xuất hiện khi hover */}
+      {/* Drag handle — chỉ hiện trên desktop khi hover */}
       <div
         ref={setActivatorNodeRef}
         {...listeners}
         className="absolute top-2.5 right-2.5 z-20 p-1.5 rounded-lg
-          opacity-0 group-hover:opacity-100
+          opacity-0 group-hover:opacity-100 hidden md:flex
           transition-all duration-150 cursor-grab active:cursor-grabbing
-          bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700/50 dark:bg-gray-800/50 hover:shadow"
+          bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm hover:bg-gray-50 hover:shadow"
         title="Kéo để di chuyển widget"
       >
-        <GripVertical size={13} className="text-gray-400 dark:text-gray-500" />
+        <GripVertical size={13} className="text-gray-400" />
       </div>
 
       {renderWidgetContent(id)}
@@ -564,12 +583,14 @@ function WidgetOverlay({ id }) {
    ADMIN DASHBOARD — MAIN
 ═══════════════════════════════════════════════════════════ */
 export default function AdminDashboard() {
+  const isMobile = useIsMobile()
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+
   const [widgetOrder, setWidgetOrder] = useState(() => {
     try {
       const saved = localStorage.getItem('dashboard_widget_order')
       if (saved) {
         const parsed = JSON.parse(saved)
-        // Validate: phải có đủ tất cả các widget
         if (DEFAULT_ORDER.every(id => parsed.includes(id)) && parsed.length === DEFAULT_ORDER.length)
           return parsed
       }
@@ -591,6 +612,11 @@ export default function AdminDashboard() {
     return () => document.removeEventListener('mousedown', handler)
   }, [])
 
+  // Đóng sidebar khi chuyển sang desktop
+  useEffect(() => {
+    if (!isMobile) setSidebarOpen(false)
+  }, [isMobile])
+
   const handleExportCSV = async () => {
     setExportLoading(true)
     setShowExportMenu(false)
@@ -604,24 +630,20 @@ export default function AdminDashboard() {
 
       const now = new Date().toLocaleDateString('vi-VN')
       const rows = []
-
       rows.push([`BÁO CÁO TỔNG QUAN - TechParts`])
       rows.push([`Xuất ngày: ${now}`])
       rows.push([])
-
       rows.push(['TỔNG QUAN'])
       rows.push(['Chỉ số', 'Giá trị'])
       rows.push(['Tổng đơn hàng (không hủy)', tq.data.ordersCount])
       rows.push(['Tổng khách hàng', tq.data.usersCount])
       rows.push(['Tổng doanh thu (VND)', tq.data.revenue])
       rows.push([])
-
       rows.push(['TRẠNG THÁI ĐƠN HÀNG'])
       rows.push(['Trạng thái', 'Số đơn'])
       const LABEL = { cho_xac_nhan: 'Chờ xác nhận', dang_giao: 'Đang giao', da_giao: 'Đã giao', huy: 'Đã hủy', cho_thanh_toan: 'Chờ thanh toán' }
       tt.data.forEach(d => rows.push([LABEL[d._id] ?? d._id, d.count]))
       rows.push([])
-
       rows.push(['DOANH THU THEO THÁNG'])
       rows.push(['Tháng', 'Doanh thu (VND)', 'Số đơn'])
       dt.data.forEach(d => {
@@ -629,7 +651,6 @@ export default function AdminDashboard() {
         rows.push([`T${parseInt(m)}/${y}`, d.doanh_thu, d.so_don])
       })
       rows.push([])
-
       rows.push(['SẢN PHẨM BÁN CHẠY'])
       rows.push(['Mã SP', 'Tên sản phẩm', 'Đã bán', 'Doanh thu (VND)'])
       sp.data.forEach(p => rows.push([p.ma_san_pham, p.ten_san_pham, p.da_ban, p.doanh_thu]))
@@ -652,13 +673,8 @@ export default function AdminDashboard() {
   }
 
   const sensors = useSensors(
-    useSensor(PointerSensor, {
-      // Kéo ít nhất 8px trước khi bắt đầu drag → tránh click vô tình
-      activationConstraint: { distance: 8 },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
 
   useEffect(() => {
@@ -666,7 +682,6 @@ export default function AdminDashboard() {
   }, [widgetOrder])
 
   const handleDragStart = ({ active }) => setActiveId(active.id)
-
   const handleDragEnd = ({ active, over }) => {
     setActiveId(null)
     if (!over || active.id === over.id) return
@@ -676,48 +691,55 @@ export default function AdminDashboard() {
       return arrayMove(prev, oldIdx, newIdx)
     })
   }
-
   const handleDragCancel = () => setActiveId(null)
-
   const resetLayout = () => {
     setWidgetOrder(DEFAULT_ORDER)
     localStorage.removeItem('dashboard_widget_order')
   }
 
   return (
-    <div className="admin-layout flex h-screen overflow-hidden text-gray-800 dark:text-gray-200 dark:text-gray-100 bg-[#f8f9fc] dark:bg-gray-950 transition-colors duration-200" style={{ fontFamily: "'Inter', sans-serif" }}>
-      <AdminSidebar />
-      <main className="flex-1 flex flex-col overflow-hidden">
-        <AdminTopbar />
-        <div className="flex-1 overflow-y-auto px-6 py-[22px]">
+    <div className="admin-layout flex h-screen overflow-hidden text-gray-800 dark:text-gray-200 bg-[#f8f9fc] dark:bg-gray-950 transition-colors duration-200" style={{ fontFamily: "'Inter', sans-serif" }}>
+      <AdminSidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+
+      <main className="flex-1 flex flex-col overflow-hidden min-w-0">
+        <AdminTopbar onToggleSidebar={() => setSidebarOpen(v => !v)} />
+        <div className="flex-1 overflow-y-auto px-3 md:px-6 py-4 md:py-[22px]">
 
           {/* Header */}
-          <div className="flex items-center gap-2.5 mb-4 flex-wrap animate-slide-up">
-            <h1 className="text-[22px] font-semibold text-gray-900 dark:text-gray-100 flex-1">Tổng Quan</h1>
-            <div className="flex items-center gap-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-[7px] px-3 py-1.5 text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500">
+          <div className="flex items-center gap-2 mb-4 flex-wrap animate-slide-up">
+            <h1 className="text-lg md:text-[22px] font-semibold text-gray-900 dark:text-gray-100 flex-1">Tổng Quan</h1>
+
+            {/* Date range — ẩn trên mobile nhỏ */}
+            <div className="hidden sm:flex items-center gap-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-[7px] px-3 py-1.5 text-xs text-gray-500 dark:text-gray-400">
               <Calendar size={13} color="#9ca3af" />
               01/01/2025 – 01/02/2025
             </div>
-            <button className="flex items-center gap-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-[7px] px-3 py-1.5 text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-700/50 dark:bg-gray-800/50 hover:border-gray-300 transition-all duration-150">
+
+            <button className="hidden sm:flex items-center gap-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-[7px] px-3 py-1.5 text-xs text-gray-500 dark:text-gray-400 hover:bg-gray-50 hover:border-gray-300 transition-all duration-150">
               30 ngày qua <ChevronDown size={12} />
             </button>
+
+            {/* Reset layout — ẩn trên mobile */}
             <button
               onClick={resetLayout}
-              className="flex items-center gap-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-[7px] px-3 py-1.5 text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-700/50 dark:bg-gray-800/50 hover:border-gray-300 transition-all duration-150"
+              className="hidden md:flex items-center gap-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-[7px] px-3 py-1.5 text-xs text-gray-500 dark:text-gray-400 hover:bg-gray-50 hover:border-gray-300 transition-all duration-150"
               title="Khôi phục bố cục gốc"
             >
               <RotateCcw size={12} /> Reset layout
             </button>
+
+            {/* Export */}
             <div className="relative" ref={exportMenuRef}>
               <button
                 onClick={() => setShowExportMenu(v => !v)}
                 disabled={exportLoading}
-                className="flex items-center gap-1.5 bg-gradient-to-r from-blue-600 to-blue-500 text-white rounded-[7px] px-4 py-[7px] text-xs font-medium
+                className="flex items-center gap-1.5 bg-gradient-to-r from-blue-600 to-blue-500 text-white rounded-[7px] px-3 md:px-4 py-[7px] text-xs font-medium
                   hover:from-blue-700 hover:to-blue-600 hover:shadow-[0_4px_14px_rgba(37,99,235,0.4)]
                   hover:scale-105 active:scale-95 transition-all duration-200 disabled:opacity-60"
               >
                 {exportLoading ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
-                Xuất báo cáo <ChevronDown size={11} />
+                <span className="hidden sm:inline">Xuất báo cáo</span>
+                <ChevronDown size={11} />
               </button>
               {showExportMenu && (
                 <div className="absolute right-0 top-full mt-1.5 w-44 bg-white border border-gray-200 rounded-[8px] shadow-lg z-50 overflow-hidden">
@@ -738,11 +760,11 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          {/* Hint */}
-          <p className="text-[11px] text-gray-400 dark:text-gray-500 mb-4 flex items-center gap-1.5 select-none">
+          {/* Drag-and-drop hint — chỉ hiện trên desktop */}
+          <p className="hidden md:flex text-[11px] text-gray-400 dark:text-gray-500 mb-4 items-center gap-1.5 select-none">
             <GripVertical size={11} className="text-gray-300" />
             Di chuột vào widget, kéo biểu tượng&nbsp;
-            <GripVertical size={11} className="text-gray-400 dark:text-gray-500 inline" />
+            <GripVertical size={11} className="text-gray-400 inline" />
             &nbsp;để sắp xếp lại. Bố cục được lưu tự động.
           </p>
 
@@ -756,22 +778,16 @@ export default function AdminDashboard() {
           >
             <SortableContext items={widgetOrder} strategy={rectSortingStrategy}>
               <div
-                className="grid gap-3.5"
+                className="grid gap-3 md:gap-3.5"
                 style={{ gridTemplateColumns: 'repeat(12, 1fr)' }}
               >
                 {widgetOrder.map(id => (
-                  <SortableWidget key={id} id={id} />
+                  <SortableWidget key={id} id={id} isMobile={isMobile} />
                 ))}
               </div>
             </SortableContext>
 
-            {/* Ghost widget theo cursor */}
-            <DragOverlay
-              dropAnimation={{
-                duration: 220,
-                easing: 'cubic-bezier(0.25, 1, 0.5, 1)',
-              }}
-            >
+            <DragOverlay dropAnimation={{ duration: 220, easing: 'cubic-bezier(0.25, 1, 0.5, 1)' }}>
               <WidgetOverlay id={activeId} />
             </DragOverlay>
           </DndContext>

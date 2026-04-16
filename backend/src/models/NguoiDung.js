@@ -14,6 +14,8 @@ const nguoiDungSchema = new mongoose.Schema(
       default: 'customer',
     },
     trang_thai: { type: Boolean, default: true },
+    reset_token: { type: String, default: null },
+    reset_token_expiry: { type: Date, default: null },
   },
   { timestamps: true }
 )
