@@ -4,7 +4,8 @@ import { useTheme } from '../../context/ThemeContext'
 import { useAuth } from '../../context/AuthContext'
 import { useNavigate } from 'react-router-dom'
 
-export default function AdminTopbar({ onToggleSidebar }) {
+export default function AdminTopbar() {
+  const onToggleSidebar = () => window.dispatchEvent(new Event('toggle-sidebar'))
   const { dark, toggle } = useTheme()
   const { user, logout } = useAuth()
   const navigate = useNavigate()

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Home, ShoppingBag, Package, FileBarChart2, Zap, Star, X } from 'lucide-react'
 
@@ -12,7 +13,6 @@ const NAV = [
 function NavItem({ icon: Icon, label, to, badge, onClose }) {
   const { pathname } = useLocation()
   const active = pathname === to || (to !== '/nhan-vien' && pathname.startsWith(to))
-
   return (
     <Link
       to={to}
@@ -34,15 +34,30 @@ function NavItem({ icon: Icon, label, to, badge, onClose }) {
   )
 }
 
-export default function NhanVienSidebar({ open, onClose }) {
+export default function NhanVienSidebar() {
+  const [open, setOpen] = useState(false)
+
+  // Lắng nghe sự kiện toggle từ AdminTopbar — hoạt động trên mọi trang
+  useEffect(() => {
+    const handler = () => setOpen(v => !v)
+    window.addEventListener('toggle-sidebar', handler)
+    return () => window.removeEventListener('toggle-sidebar', handler)
+  }, [])
+
+  // Đóng sidebar khi resize lên desktop
+  useEffect(() => {
+    const handler = () => { if (window.innerWidth >= 768) setOpen(false) }
+    window.addEventListener('resize', handler)
+    return () => window.removeEventListener('resize', handler)
+  }, [])
+
+  const close = () => setOpen(false)
+
   return (
     <>
-      {/* Overlay backdrop — chỉ hiện trên mobile khi sidebar mở */}
+      {/* Overlay backdrop — mobile only */}
       {open && (
-        <div
-          className="fixed inset-0 bg-black/40 z-30 md:hidden"
-          onClick={onClose}
-        />
+        <div className="fixed inset-0 bg-black/40 z-30 md:hidden" onClick={close} />
       )}
 
       <aside
@@ -54,7 +69,7 @@ export default function NhanVienSidebar({ open, onClose }) {
         `}
         style={{ width: 220, minWidth: 220 }}
       >
-        {/* Logo + nút đóng trên mobile */}
+        {/* Logo + nút đóng mobile */}
         <div className="flex items-center gap-[10px] px-4 py-[18px] border-b border-gray-100 dark:border-gray-700/60">
           <div className="w-[30px] h-[30px] rounded-lg flex items-center justify-center flex-shrink-0"
             style={{ background: 'linear-gradient(135deg,#4f46e5,#6366f1)' }}>
@@ -67,17 +82,14 @@ export default function NhanVienSidebar({ open, onClose }) {
             <span className="text-[14px] font-semibold text-gray-900 dark:text-gray-100 block leading-tight">Nhân viên</span>
             <span className="text-[10px] text-gray-400 dark:text-gray-500">Workspace</span>
           </div>
-          <button
-            onClick={onClose}
-            className="md:hidden w-7 h-7 flex items-center justify-center rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-          >
+          <button onClick={close} className="md:hidden w-7 h-7 flex items-center justify-center rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
             <X size={15} className="text-gray-400" />
           </button>
         </div>
 
         {/* Nav */}
         <nav className="p-[10px] flex-1">
-          {NAV.map(item => <NavItem key={item.to} {...item} onClose={onClose} />)}
+          {NAV.map(item => <NavItem key={item.to} {...item} onClose={close} />)}
         </nav>
 
         {/* Footer */}
@@ -99,7 +111,7 @@ export default function NhanVienSidebar({ open, onClose }) {
             <p className="text-[11px] leading-[1.4] mb-[10px]" style={{ opacity: 0.75 }}>
               Phản ánh vấn đề hoặc đề xuất đến quản lý.
             </p>
-            <Link to="/nhan-vien/bao-cao" onClick={onClose}
+            <Link to="/nhan-vien/bao-cao" onClick={close}
               className="block w-full bg-white text-indigo-600 rounded-[7px] py-[7px] text-[11px] font-semibold hover:bg-indigo-50 transition-colors text-center">
               Tạo báo cáo
             </Link>

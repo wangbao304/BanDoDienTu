@@ -442,12 +442,6 @@ function QuickReportCard({ delay }) {
 /* ─── Trang Dashboard nhân viên ─── */
 export default function NhanVienDashboard() {
  const isMobile = useIsMobile()
- const [sidebarOpen, setSidebarOpen] = useState(false)
-
- // Đóng sidebar khi chuyển sang desktop
- useEffect(() => {
-  if (!isMobile) setSidebarOpen(false)
- }, [isMobile])
 
  return (
   <div className="admin-layout flex h-screen overflow-hidden text-gray-800 bg-[#f8f9fc] transition-colors duration-200" style={{ fontFamily: "'Inter', sans-serif" }}>

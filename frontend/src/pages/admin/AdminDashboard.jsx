@@ -584,7 +584,6 @@ function WidgetOverlay({ id }) {
 ═══════════════════════════════════════════════════════════ */
 export default function AdminDashboard() {
   const isMobile = useIsMobile()
-  const [sidebarOpen, setSidebarOpen] = useState(false)
 
   const [widgetOrder, setWidgetOrder] = useState(() => {
     try {
@@ -611,11 +610,6 @@ export default function AdminDashboard() {
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
   }, [])
-
-  // Đóng sidebar khi chuyển sang desktop
-  useEffect(() => {
-    if (!isMobile) setSidebarOpen(false)
-  }, [isMobile])
 
   const handleExportCSV = async () => {
     setExportLoading(true)
@@ -699,10 +693,10 @@ export default function AdminDashboard() {
 
   return (
     <div className="admin-layout flex h-screen overflow-hidden text-gray-800 dark:text-gray-200 bg-[#f8f9fc] dark:bg-gray-950 transition-colors duration-200" style={{ fontFamily: "'Inter', sans-serif" }}>
-      <AdminSidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <AdminSidebar />
 
       <main className="flex-1 flex flex-col overflow-hidden min-w-0">
-        <AdminTopbar onToggleSidebar={() => setSidebarOpen(v => !v)} />
+        <AdminTopbar />
         <div className="flex-1 overflow-y-auto px-3 md:px-6 py-4 md:py-[22px]">
 
           {/* Header */}
