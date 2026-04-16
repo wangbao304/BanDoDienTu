@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
-import { CheckCircle, XCircle, RefreshCw } from 'lucide-react'
+import { CheckCircle, XCircle, RefreshCw, ClipboardList } from 'lucide-react'
 import Footer from '../components/Footer'
 import { useCart } from '../context/CartContext'
 
@@ -99,17 +99,32 @@ export default function MomoKetQua() {
           )}
 
           <div className="flex flex-col gap-3">
-            <Link to="/"
-              className="block w-full py-3.5 bg-gradient-to-r from-orange-500 to-cyan-500 text-white font-semibold rounded-full
-                hover:from-orange-600 hover:to-cyan-600 transition-all hover:scale-105 shadow-lg">
-              Về trang chủ
-            </Link>
-            {status === 'fail' && (
-              <Link to="/gio-hang"
-                className="block w-full py-3.5 border-2 border-gray-200 text-gray-700 font-semibold rounded-full
-                  hover:border-orange-300 hover:text-orange-600 transition-all">
-                Thử lại
-              </Link>
+            {status === 'success' ? (
+              <>
+                <Link to="/tai-khoan?tab=donhang"
+                  className="flex items-center justify-center gap-2 w-full py-3.5 bg-gradient-to-r from-orange-500 to-cyan-500 text-white font-semibold rounded-full
+                    hover:from-orange-600 hover:to-cyan-600 transition-all hover:scale-105 shadow-lg">
+                  <ClipboardList size={16} /> Theo dõi đơn hàng
+                </Link>
+                <Link to="/"
+                  className="block w-full py-3.5 border-2 border-gray-200 text-gray-700 font-semibold rounded-full
+                    hover:border-orange-300 hover:text-orange-600 transition-all">
+                  Về trang chủ
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link to="/"
+                  className="block w-full py-3.5 bg-gradient-to-r from-orange-500 to-cyan-500 text-white font-semibold rounded-full
+                    hover:from-orange-600 hover:to-cyan-600 transition-all hover:scale-105 shadow-lg">
+                  Về trang chủ
+                </Link>
+                <Link to="/gio-hang"
+                  className="block w-full py-3.5 border-2 border-gray-200 text-gray-700 font-semibold rounded-full
+                    hover:border-orange-300 hover:text-orange-600 transition-all">
+                  Thử lại
+                </Link>
+              </>
             )}
           </div>
         </div>
