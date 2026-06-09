@@ -30,7 +30,7 @@ export const getPosts = async (req, res) => {
 
     const skip = (Number(page) - 1) * Number(limit)
     const posts = await Post.find(query)
-      .populate('author', 'name avatar')
+      .populate('author', 'ho_ten')
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(Number(limit))
@@ -45,7 +45,7 @@ export const getPosts = async (req, res) => {
 export const getFeaturedPosts = async (_req, res) => {
   try {
     const posts = await Post.find({ featured: true, published: true })
-      .populate('author', 'name avatar')
+      .populate('author', 'ho_ten')
       .sort({ createdAt: -1 })
       .limit(3)
     res.json(posts)
@@ -56,7 +56,7 @@ export const getFeaturedPosts = async (_req, res) => {
 
 export const getPostById = async (req, res) => {
   try {
-    const post = await Post.findById(req.params.id).populate('author', 'name avatar bio')
+    const post = await Post.findById(req.params.id).populate('author', 'ho_ten')
     if (!post) return res.status(404).json({ message: 'Post not found' })
     res.json(post)
   } catch (error) {

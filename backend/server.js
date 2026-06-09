@@ -7,7 +7,6 @@ import helmet from 'helmet'
 import rateLimit from 'express-rate-limit'
 import { connectDB } from './src/config/db.js'
 import postRoutes from './src/routes/posts.js'
-import userRoutes from './src/routes/users.js'
 import nguoiDungRoutes from './src/routes/nguoiDung.js'
 import nhanVienRoutes from './src/routes/nhanVien.js'
 import danhMucRoutes from './src/routes/danhMuc.js'
@@ -101,7 +100,6 @@ app.use('/api/', globalLimiter)
 
 // ── Routes ────────────────────────────────────────────────────────────────────
 app.use('/api/posts', postRoutes)
-app.use('/api/users', userRoutes)
 
 // Auth — rate limit chặt hơn cho các endpoint nhạy cảm
 app.use('/api/nguoi-dung/dang-nhap',      authLimiter)

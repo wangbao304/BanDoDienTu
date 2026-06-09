@@ -40,7 +40,7 @@ function BlogCard({ post, index = 0, featured = false }) {
             <h2 className="text-lg sm:text-2xl font-bold leading-snug mb-1 sm:mb-2 group-hover:text-orange-300 transition-colors line-clamp-2">{post.title}</h2>
             <p className="text-xs sm:text-sm text-gray-300 line-clamp-2 mb-2 sm:mb-3 hidden sm:block">{post.excerpt}</p>
             <div className="flex items-center flex-wrap gap-x-3 gap-y-1 text-xs text-gray-300">
-              <span>{post.author?.name}</span>
+              <span>{post.author?.ho_ten || post.author?.name}</span>
               <span className="hidden sm:inline">·</span>
               <span className="hidden sm:inline">{formatDate(post.createdAt)}</span>
               <span>·</span>
@@ -86,10 +86,10 @@ function BlogCard({ post, index = 0, featured = false }) {
         <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-100">
           <div className="flex items-center gap-2">
             <div className="w-7 h-7 bg-gradient-to-br from-orange-400 to-cyan-400 rounded-full flex items-center justify-center text-white text-[10px] font-bold">
-              {post.author?.name?.[0] || 'A'}
+              {(post.author?.ho_ten || post.author?.name)?.[0] || 'A'}
             </div>
             <div>
-              <div className="text-xs font-medium text-gray-700">{post.author?.name || 'Admin'}</div>
+              <div className="text-xs font-medium text-gray-700">{post.author?.ho_ten || post.author?.name || 'Admin'}</div>
               <div className="text-[11px] text-gray-400">{formatDate(post.createdAt)}</div>
             </div>
           </div>

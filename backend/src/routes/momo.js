@@ -152,17 +152,17 @@ router.post('/ipn', async (req, res) => {
       return res.status(400).json({ message: 'Chữ ký không hợp lệ' })
     }
 
-    // Cập nhật trạng thái đơn hàng
+    // Cập nhật trạng thái đơn hàng (chỉ cập nhật nếu đơn hàng đang ở trạng thái chờ thanh toán)
     if (resultCode === 0) {
       // Thanh toán thành công → chuyển sang chờ xác nhận (admin xử lý)
       await DonHang.findOneAndUpdate(
-        { ma_don_hang: orderId },
+        { ma_don_hang: orderId, trang_thai: 'cho_thanh_toan' },
         { trang_thai: 'cho_xac_nhan' }
       )
     } else {
       // Thanh toán thất bại → hủy đơn
       await DonHang.findOneAndUpdate(
-        { ma_don_hang: orderId },
+        { ma_don_hang: orderId, trang_thai: 'cho_thanh_toan' },
         { trang_thai: 'huy' }
       )
     }

@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import {
   Search, Plus, Edit2, Trash2, Eye, Star, FileText, CheckCircle, X,
   ChevronLeft, ChevronRight, Image, AlignLeft, Clock, MessageCircle,
-  RefreshCw, AlertTriangle, BookOpen,
+  RefreshCw, BookOpen,
 } from 'lucide-react'
 import AdminSidebar from '../../components/admin/AdminSidebar'
 import AdminTopbar from '../../components/admin/AdminTopbar'
