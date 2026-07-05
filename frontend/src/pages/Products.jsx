@@ -65,7 +65,7 @@ function CategoriesView({ categories, allProducts, loading }) {
           <h3 className="text-sm sm:text-lg font-bold mb-1">Tất cả sản phẩm</h3>
           <p className="text-white/70 text-xs mb-2 sm:mb-3 hidden sm:block">Xem toàn bộ linh kiện</p>
           <div className="flex items-center justify-between">
-            <span className="text-white/80 text-xs sm:text-sm font-medium">{allProducts.length} sp</span>
+            <span className="text-white/80 text-xs sm:text-sm font-medium">{allProducts.length} sản phẩm</span>
             <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:translate-x-1 transition-transform" />
           </div>
         </button>
@@ -90,7 +90,7 @@ function CategoriesView({ categories, allProducts, loading }) {
                 {cat.mo_ta || 'Linh kiện điện tử chất lượng cao'}
               </p>
               <div className="flex items-center justify-between">
-                <span className="text-white/80 text-xs sm:text-sm font-medium">{count} sp</span>
+                <span className="text-white/80 text-xs sm:text-sm font-medium">{count} sản phẩm</span>
                 <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:translate-x-1 transition-transform" />
               </div>
             </button>
