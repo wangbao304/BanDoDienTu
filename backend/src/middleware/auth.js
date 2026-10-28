@@ -31,6 +31,15 @@ export const requireAdmin = (req, res, next) => {
   next()
 }
 
+// Cho phép cả nhân viên và admin
+export const requireStaffOrAdmin = (req, res, next) => {
+  const role = req.user?.vai_tro
+  if (role === 'admin' || role === 'staff' || role === 'nhan_vien') {
+    return next()
+  }
+  return res.status(403).json({ message: 'Không có quyền thực hiện hành động này.' })
+}
+
 // Chỉ chính user đó hoặc admin
 export const protectSelf = (req, res, next) => {
   if (req.user._id.toString() === req.params.id || req.user.vai_tro === 'admin') {
@@ -38,3 +47,4 @@ export const protectSelf = (req, res, next) => {
   }
   res.status(403).json({ message: 'Bạn không có quyền thực hiện hành động này.' })
 }
+

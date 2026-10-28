@@ -1,0 +1,126 @@
+import bcrypt from 'bcryptjs'
+import crypto from 'crypto'
+import NguoiDung from '../models/NguoiDung.js'
+import { generateToken } from '../middleware/auth.js'
+import { sendWelcomeEmail, sendPasswordResetEmail } from '../utils/emailService.js'
+import { AppError } from '../utils/appError.js'
+
+const hideSensitive = (user) => {
+  const { mat_khau, ...result } = user.toObject()
+  return result
+}
+
+export async function dangNhap({ email, mat_khau }) {
+  if (!email || !mat_khau) {
+    throw new AppError('Vui lòng nhập email và mật khẩu', 400)
+  }
+
+  const user = await NguoiDung.findOne({ email: email.toLowerCase() })
+  if (!user) throw new AppError('Email hoặc mật khẩu không đúng', 401)
+  if (!user.trang_thai) throw new AppError('Tài khoản đã bị khóa', 403)
+
+  const isMatch = await user.matchPassword(mat_khau)
+  if (!isMatch) throw new AppError('Email hoặc mật khẩu không đúng', 401)
+
+  return { ...hideSensitive(user), token: generateToken(user._id) }
+}
+
+export async function dangKy(body) {
+  try {
+    const user = new NguoiDung(body)
+    const saved = await user.save()
+    sendWelcomeEmail({ email: saved.email, ho_ten: saved.ho_ten }).catch(() => {})
+    return { ...hideSensitive(saved), token: generateToken(saved._id) }
+  } catch (err) {
+    if (err.code === 11000) {
+      throw new AppError('Email này đã được sử dụng. Vui lòng chọn email khác.', 400)
+    }
+    throw err
+  }
+}
+
+export async function quenMatKhau(email) {
+  if (!email) throw new AppError('Vui lòng nhập email.', 400)
+
+  const user = await NguoiDung.findOne({ email: email.toLowerCase() })
+  const message = 'Nếu email tồn tại, bạn sẽ nhận được hướng dẫn qua email.'
+  if (!user) return { message }
+
+  const token = crypto.randomBytes(32).toString('hex')
+  user.reset_token = token
+  user.reset_token_expiry = new Date(Date.now() + 15 * 60 * 1000)
+  await user.save()
+
+  await sendPasswordResetEmail({ email: user.email, ho_ten: user.ho_ten, resetToken: token })
+  return { message }
+}
+
+export async function datLaiMatKhau({ token, mat_khau_moi }) {
+  if (!token || !mat_khau_moi) throw new AppError('Thông tin không hợp lệ.', 400)
+  if (mat_khau_moi.length < 6) throw new AppError('Mật khẩu phải có ít nhất 6 ký tự.', 400)
+
+  const user = await NguoiDung.findOne({
+    reset_token: token,
+    reset_token_expiry: { $gt: new Date() },
+  })
+  if (!user) throw new AppError('Link đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.', 400)
+
+  user.mat_khau = mat_khau_moi
+  user.reset_token = null
+  user.reset_token_expiry = null
+  await user.save()
+
+  return { message: 'Đặt lại mật khẩu thành công. Bạn có thể đăng nhập ngay bây giờ.' }
+}
+
+export async function getById(id) {
+  const user = await NguoiDung.findById(id).select('-mat_khau -reset_token -reset_token_expiry')
+  if (!user) throw new AppError('Không tìm thấy người dùng', 404)
+  return user
+}
+
+export async function updateById(id, body, currentUser) {
+  const payload = { ...body }
+  if (payload.mat_khau) {
+    payload.mat_khau = await bcrypt.hash(payload.mat_khau, 10)
+  }
+  if (currentUser.vai_tro !== 'admin') delete payload.vai_tro
+
+  const updated = await NguoiDung.findByIdAndUpdate(id, payload, {
+    new: true,
+    runValidators: true,
+  }).select('-mat_khau -reset_token -reset_token_expiry')
+  if (!updated) throw new AppError('Không tìm thấy người dùng', 404)
+  return updated
+}
+
+export async function doiMatKhau(id, { mat_khau_cu, mat_khau_moi }) {
+  if (!mat_khau_cu || !mat_khau_moi) {
+    throw new AppError('Vui lòng nhập đầy đủ thông tin.', 400)
+  }
+  if (mat_khau_moi.length < 6) {
+    throw new AppError('Mật khẩu mới phải có ít nhất 6 ký tự.', 400)
+  }
+
+  const user = await NguoiDung.findById(id)
+  if (!user) throw new AppError('Không tìm thấy người dùng.', 404)
+
+  const isMatch = await user.matchPassword(mat_khau_cu)
+  if (!isMatch) throw new AppError('Mật khẩu hiện tại không đúng.', 400)
+
+  user.mat_khau = mat_khau_moi
+  await user.save()
+  return { message: 'Đổi mật khẩu thành công.' }
+}
+
+export async function getAll(currentUser) {
+  if (currentUser.vai_tro !== 'admin') throw new AppError('Không có quyền.', 403)
+  return NguoiDung.find().select('-mat_khau -reset_token -reset_token_expiry')
+}
+
+export async function remove(id, currentUser) {
+  if (currentUser.vai_tro !== 'admin') throw new AppError('Không có quyền.', 403)
+  const deleted = await NguoiDung.findByIdAndDelete(id)
+  if (!deleted) throw new AppError('Không tìm thấy người dùng', 404)
+  return { message: 'Đã xóa người dùng' }
+}
