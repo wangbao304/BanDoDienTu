@@ -12,8 +12,6 @@ import apiRoutes from './src/routes/index.js'
 
 const app = express()
 
-connectDB()
-
 // ── Bảo mật HTTP headers ─────────────────────────────────────────────────────
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' }, // cho phép load ảnh từ CDN
@@ -46,6 +44,16 @@ app.use(cors({
 
 // ── Giới hạn kích thước body — chặn payload khổng lồ ────────────────────────
 app.use(express.json({ limit: '100kb' }))
+
+// Chờ MongoDB sẵn sàng trước khi bất kỳ API nào truy vấn dữ liệu.
+app.use(async (_req, _res, next) => {
+  try {
+    await connectDB()
+    next()
+  } catch (error) {
+    next(error)
+  }
+})
 
 // ── Routes & Rate Limiting ───────────────────────────────────────────────────
 app.use('/api', globalLimiter, apiRoutes)

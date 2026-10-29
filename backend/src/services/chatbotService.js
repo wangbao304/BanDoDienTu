@@ -1,4 +1,5 @@
 import SanPham from '../models/SanPham.js'
+import { getSanPhamBanChay } from './thongKeService.js'
 import { AppError } from '../utils/appError.js'
 import { chatWithGroq } from '../utils/groqClient.js'
 
@@ -8,6 +9,14 @@ const MAX_PRODUCTS_IN_PROMPT = 80  // Tối đa SP đưa vào prompt AI
 const MAX_PRODUCTS_RETURNED = 4    // Tối đa SP hiển thị cho khách
 const PRICE_TOLERANCE_RATIO = 0.25 // ±25% khi lọc giá chính xác
 const PRICE_TOLERANCE_FIXED = 50000 // ±50,000đ cố định khi lọc giá
+
+function normalizeText(text = '') {
+  return text
+    .toLocaleLowerCase('vi')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+}
 
 // ─── Trích xuất thông tin giá từ tiếng Việt ──────────────────────
 function extractPriceInfo(text) {
@@ -65,14 +74,30 @@ function buildPriceFilter(priceInfo) {
 }
 
 // ─── Phân loại intent của tin nhắn ───────────────────────────────
-function detectIntent(message) {
-  const m = message.toLowerCase()
-  if (/(?:xin chào|hello|hi\b|chào|hey|alo|bắt đầu)/i.test(m)) return 'greeting'
-  if (/(?:cảm ơn|cam on|thank|tạm biệt|bye|ok rồi|không cần)/i.test(m)) return 'thanks'
-  if (/(?:đơn hàng|theo dõi|track|vận chuyển|giao hàng|ship|order|kiểm tra đơn)/i.test(m)) return 'order_inquiry'
-  if (/(?:bảo hành|đổi trả|hoàn tiền|chính sách|quy định|điều khoản)/i.test(m)) return 'policy'
-  if (/(?:cài đặt|hướng dẫn|sử dụng|kết nối|lỗi|fix|sửa|không hoạt động|code|lập trình)/i.test(m)) return 'technical'
-  return 'product_search'
+function detectIntent(message, history = []) {
+  const m = normalizeText(message)
+  const recentContext = normalizeText(history.slice(-4).map((turn) => turn.text || '').join(' '))
+  const isPriceFollowUp = /(?:con|the|vay|neu vay|loai nao|cai nao)/.test(m)
+    && /(?:gia|san pham|linh kien|cao nhat|dat nhat|thap nhat|re nhat)/.test(recentContext)
+  if (isPriceFollowUp && /(?:thap nhat|re nhat|re hon|gia thap)/.test(m)) return 'cheapest_product'
+  if (isPriceFollowUp && /(?:cao nhat|dat nhat|dat hon|gia cao)/.test(m)) return 'most_expensive_product'
+  if (/(?:^|\b)(?:xin chao|hello|hi|chao|hey|alo|bat dau)(?:\b|$)/.test(m)) return 'greeting'
+  if (/(?:cam on|thank|tam biet|bye|ok roi|khong can)/.test(m)) return 'thanks'
+  if (/(?:don hang|theo doi|track|van chuyen|giao hang|ship|order|kiem tra don)/.test(m)) return 'order_inquiry'
+  if (/(?:bao hanh|doi tra|hoan tien|chinh sach|quy dinh|dieu khoan|thanh toan)/.test(m)) return 'policy'
+  if (/(?:ban chay|ban nhieu|mua nhieu|tieu thu nhieu|doanh so cao)/.test(m)) return 'best_selling_products'
+  if (/(?:cao nhat|dat nhat|thap nhat|re nhat)/.test(m)
+    && /(?:gia|san pham|linh kien|cai nao|loai nao)/.test(m)) {
+    return /(?:thap nhat|re nhat)/.test(m) ? 'cheapest_product' : 'most_expensive_product'
+  }
+  if (/(?:gia cao|gia thap|dat|re)/.test(m) && /(?:gia|san pham|linh kien|cai nao|loai nao)/.test(m)) {
+    return /(?:gia thap|re)/.test(m) ? 'low_priced_products' : 'high_priced_products'
+  }
+  if (/(?:duoi|toi da|khong qua|tren|hon|tu|tam|khoang)\s*\d+\s*k?\b/.test(m)) return 'product_search'
+  if (/(?:cai dat|huong dan|su dung|ket noi|loi|fix|sua|khong hoat dong|code|lap trinh)/.test(m)
+    && /(?:arduino|esp32|esp8266|raspberry|sensor|cam bien|module|mach|linh kien|dien tu)/.test(m)) return 'technical'
+  if (/(?:dat hang|mua|tim|san pham|linh kien|arduino|esp32|esp8266|raspberry|sensor|cam bien|module|mach)/.test(m)) return 'product_search'
+  return 'general'
 }
 
 // ─── Trích xuất từ khóa tìm kiếm ─────────────────────────────────
@@ -85,6 +110,7 @@ function extractKeywords(message) {
     'của', 'cua', 'từ', 'đến', 'den', 'hoặc', 'hoac', 'được', 'duoc', 'thì', 'thi',
     'hàng', 'hang', 'còn', 'con', 'kho', 'đang', 'dang', 'một', 'mot', 'cái', 'cai',
     'chiếc', 'bộ', 'bo', 'cục', 'cuc', 'hay', 'nên', 'nen', 'dùng', 'dung',
+    'sản', 'san', 'phẩm', 'pham', 'dưới', 'duoi', 'trên', 'tren', 'tối', 'toi', 'đa', 'da', 'quá', 'qua', 'gi',
   ])
   return message
     .toLowerCase()
@@ -98,6 +124,7 @@ async function loadRelevantProducts(message, history = []) {
   const allText = [message, ...history.slice(-4).map((h) => h.text || '')].join(' ')
   const priceInfo = extractPriceInfo(allText)
   const keywords = extractKeywords(message)
+  const searchTerms = keywords.filter((word) => !/^\d+k?$/i.test(word) && !['k', 'vnd'].includes(word))
   const priceFilter = buildPriceFilter(priceInfo)
   const baseFilter = { trang_thai: true, so_luong_ton: { $gt: 0 } }
 
@@ -116,7 +143,7 @@ async function loadRelevantProducts(message, history = []) {
         .sort({ score: { $meta: 'textScore' } })
         .limit(MAX_PRODUCTS_IN_PROMPT)
 
-      if (textResults.length >= 3) return { products: textResults, priceInfo }
+      if (textResults.length > 0) return { products: textResults.slice(0, 12), priceInfo }
     } catch (_) { /* text index có thể chưa được tạo */ }
 
     // 2. Regex fallback
@@ -134,20 +161,21 @@ async function loadRelevantProducts(message, history = []) {
       .select(selectFields)
       .limit(MAX_PRODUCTS_IN_PROMPT)
 
-    if (regexResults.length >= 2) return { products: regexResults, priceInfo }
+    if (regexResults.length > 0) return { products: regexResults.slice(0, 12), priceInfo }
   }
 
-  // 3. Load tất cả sản phẩm trong khoảng giá (nếu có) hoặc toàn bộ
-  const fallbackProducts = await SanPham.find({
-    ...baseFilter,
-    ...(priceFilter || {}),
-  })
-    .populate('danh_muc_id', 'ten_danh_muc')
-    .select(selectFields)
-    .sort({ so_luong_ton: -1 })
-    .limit(MAX_PRODUCTS_IN_PROMPT)
+  // Nếu khách chỉ nêu ngân sách, lấy một nhóm nhỏ đúng khoảng giá.
+  if (priceInfo && searchTerms.length === 0) {
+    const priceResults = await SanPham.find({ ...baseFilter, ...(priceFilter || {}) })
+      .populate('danh_muc_id', 'ten_danh_muc')
+      .select(selectFields)
+      .sort({ gia_ban: priceInfo.type === 'max' ? -1 : 1 })
+      .limit(12)
+    return { products: priceResults, priceInfo }
+  }
 
-  return { products: fallbackProducts, priceInfo }
+  // Truy vấn quá chung/không khớp thì không đưa toàn bộ kho vào prompt.
+  return { products: [], priceInfo }
 }
 
 // ─── Format danh sách sản phẩm cho prompt ────────────────────────
@@ -231,6 +259,15 @@ Trả lời câu hỏi kỹ thuật về linh kiện điện tử và gợi ý s
 ${jsonFormat}`
   }
 
+  if (intent === 'general') {
+    return `Bạn là trợ lý chăm sóc khách hàng của ${storeInfo}.
+Chỉ trả lời thông tin về TechParts, đơn hàng, thanh toán, giao nhận, bảo hành, đổi trả và linh kiện điện tử dựa trên dữ liệu được cung cấp.
+Nếu câu hỏi không liên quan đến cửa hàng/linh kiện, hãy lịch sự nói rằng bạn chỉ hỗ trợ các chủ đề đó và mời khách hỏi câu khác.
+Nếu khách hỏi thông tin riêng của cửa hàng mà dữ liệu không có, hãy nói rõ hiện chưa có thông tin, tuyệt đối không tự suy đoán.
+Không gợi ý sản phẩm trong nhánh này; product_codes luôn là [].
+${jsonFormat}`
+  }
+
   // Intent: tìm sản phẩm (mặc định)
   const priceContext = priceInfo
     ? `\nKhách tìm mức giá: ${
@@ -298,12 +335,8 @@ function filterByPrice(products, priceInfo) {
 // ─── Hàm chat chính ──────────────────────────────────────────────
 export async function chat({ message, history = [] }) {
   if (!message?.trim()) throw new AppError('Thiếu nội dung tin nhắn', 400)
-  if (!process.env.GROQ_API_KEY) {
-    console.error('GROQ_API_KEY is not set!')
-    throw new AppError('API key chưa được cấu hình', 500)
-  }
 
-  const intent = detectIntent(message)
+  const intent = detectIntent(message, history)
 
   // Greeting/thanks: phản hồi nhanh không cần query DB
   if (intent === 'greeting') {
@@ -318,6 +351,48 @@ export async function chat({ message, history = [] }) {
       reply: 'Cảm ơn bạn đã ghé TechParts! 😊 Nếu cần tư vấn thêm, tôi luôn sẵn sàng hỗ trợ nhé!',
       products: [],
     }
+  }
+
+  if (['cheapest_product', 'most_expensive_product', 'low_priced_products', 'high_priced_products'].includes(intent)) {
+    const isLow = intent === 'cheapest_product' || intent === 'low_priced_products'
+    const limit = intent === 'cheapest_product' || intent === 'most_expensive_product' ? 1 : 3
+    const query = SanPham.find({ trang_thai: true, so_luong_ton: { $gt: 0 } })
+      .populate('danh_muc_id', 'ten_danh_muc')
+      .select('_id ten_san_pham ma_san_pham gia_ban gia_goc hinh_anh so_luong_ton danh_muc_id')
+      .sort({ gia_ban: isLow ? 1 : -1 })
+      .limit(limit)
+    const products = await query
+    return products.length
+      ? { reply: intent === 'cheapest_product' ? 'Sản phẩm có giá thấp nhất hiện còn hàng là:' : intent === 'most_expensive_product' ? 'Sản phẩm có giá cao nhất hiện còn hàng là:' : isLow ? 'Một số sản phẩm có giá thấp hiện còn hàng:' : 'Một số sản phẩm có giá cao hiện còn hàng:', products }
+      : { reply: 'Hiện cửa hàng chưa có sản phẩm còn hàng để so sánh giá.', products: [] }
+  }
+
+  if (intent === 'best_selling_products') {
+    const requestedCount = Number(normalizeText(message).match(/(?:top|hang|so)?\s*(\d+)\s*(?:san pham|mat hang)?/)?.[1])
+    const limit = requestedCount ? Math.min(requestedCount, 5) : /(?:nhat|nhieu nhat)/.test(normalizeText(message)) ? 1 : MAX_PRODUCTS_RETURNED
+    const ranking = await getSanPhamBanChay(limit)
+    if (!ranking.length) {
+      return { reply: 'Hiện chưa có dữ liệu đơn hàng để xác định sản phẩm bán chạy.', products: [] }
+    }
+
+    const rankedProducts = await SanPham.find({
+      _id: { $in: ranking.map((item) => item._id) },
+      trang_thai: true,
+    })
+      .populate('danh_muc_id', 'ten_danh_muc')
+      .select('_id ten_san_pham ma_san_pham gia_ban gia_goc hinh_anh so_luong_ton danh_muc_id')
+    const products = ranking
+      .map((item) => {
+        const product = rankedProducts.find((candidate) => candidate._id.toString() === item._id.toString())
+        return product ? { ...product.toObject(), da_ban: item.da_ban } : null
+      })
+      .filter(Boolean)
+    if (!products.length) return { reply: 'Chưa tìm thấy sản phẩm đang kinh doanh trong dữ liệu bán hàng.', products: [] }
+
+    const reply = products.length === 1
+      ? `Sản phẩm bán chạy nhất hiện nay là **${products[0].ten_san_pham}**, đã bán ${products[0].da_ban} sản phẩm.`
+      : `Đây là ${products.length} sản phẩm bán chạy nhất theo số lượng trong đơn hàng:`
+    return { reply, products }
   }
 
   // Load sản phẩm thông minh
@@ -339,6 +414,10 @@ export async function chat({ message, history = [] }) {
   messages.push({ role: 'user', content: message })
 
   // Gọi Groq AI
+  if (!process.env.GROQ_API_KEY) {
+    console.error('GROQ_API_KEY is not set!')
+    throw new AppError('API key chưa được cấu hình', 500)
+  }
   let rawContent = null
   try {
     rawContent = await chatWithGroq({
@@ -349,6 +428,9 @@ export async function chat({ message, history = [] }) {
     })
   } catch (err) {
     console.warn('Groq AI error, falling back to local search:', err.message)
+    if (intent !== 'product_search' && intent !== 'technical') {
+      return { reply: 'Xin lỗi, hiện tôi chưa thể trả lời câu hỏi này. Tôi có thể hỗ trợ về sản phẩm, đơn hàng, thanh toán và chính sách của TechParts.', products: [] }
+    }
     return await searchProductsFallback(message, priceInfo)
   }
 
@@ -368,8 +450,9 @@ export async function chat({ message, history = [] }) {
   let products = []
 
   // Lấy sản phẩm theo mã AI gợi ý
-  if (Array.isArray(parsed.product_codes) && parsed.product_codes.length > 0) {
-    const codes = parsed.product_codes.slice(0, MAX_PRODUCTS_RETURNED)
+  if ((intent === 'product_search' || intent === 'technical') && Array.isArray(parsed.product_codes) && parsed.product_codes.length > 0) {
+    const allowedCodes = new Set(relevantProducts.map((product) => product.ma_san_pham))
+    const codes = parsed.product_codes.filter((code) => allowedCodes.has(code)).slice(0, MAX_PRODUCTS_RETURNED)
     const matched = await SanPham.find({
       ma_san_pham: { $in: codes },
       trang_thai: true,
@@ -439,12 +522,13 @@ async function searchProductsFallback(message, priceInfo = null) {
       .limit(8)
   }
 
-  // 3. Sản phẩm mới nhất trong khoảng giá
-  if (matched.length === 0) {
+  // Chỉ dùng ngân sách để tìm hàng khi khách không nêu tên/category cụ thể.
+  const hasSearchTerms = keywords.some((word) => !/^\d+k?$/i.test(word) && !['k', 'vnd'].includes(word))
+  if (matched.length === 0 && priceInfo && !hasSearchTerms) {
     matched = await SanPham.find({ ...baseFilter, ...(priceFilter || {}) })
       .populate('danh_muc_id', 'ten_danh_muc')
       .select(selectFields)
-      .sort({ createdAt: -1 })
+      .sort({ gia_ban: priceInfo.type === 'max' ? -1 : 1 })
       .limit(MAX_PRODUCTS_RETURNED)
   }
 

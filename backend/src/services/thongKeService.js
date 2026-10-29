@@ -51,7 +51,6 @@ export async function getSanPhamBanChay(limit = 5) {
       },
     },
     { $sort: { da_ban: -1, doanh_thu: -1 } },
-    { $limit: limit },
     {
       $lookup: {
         from: 'sanphams',
@@ -61,6 +60,9 @@ export async function getSanPhamBanChay(limit = 5) {
       },
     },
     { $unwind: '$san_pham_info' },
+    { $match: { 'san_pham_info.trang_thai': true } },
+    { $sort: { da_ban: -1, doanh_thu: -1 } },
+    { $limit: limit },
     {
       $project: {
         ma_san_pham: '$san_pham_info.ma_san_pham',

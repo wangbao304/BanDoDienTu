@@ -12,6 +12,13 @@ export async function chat({ message, history = [] }) {
   }
 
   const now = new Date()
+  const normalizedQuestion = message.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd')
+  const recentContext = history.slice(-4).map((turn) => turn.text || '').join(' ').toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd')
+  const priceRankCue = /(?:gia).{0,24}(?:cao|thap|dat|re)|(?:cao nhat|dat nhat|thap nhat|re nhat)/.test(normalizedQuestion)
+  const priceFollowUp = /(?:con|the|vay|loai nao|cai nao)/.test(normalizedQuestion)
+    && /(?:gia|san pham|cao nhat|dat nhat|thap nhat|re nhat)/.test(recentContext)
+  const asksPriceRanking = priceRankCue || priceFollowUp
+  const asksExpensive = /(?:cao nhat|dat nhat|gia cao|dat hon)/.test(normalizedQuestion)
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
   const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1)
   const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59)
@@ -67,6 +74,14 @@ export async function chat({ message, history = [] }) {
     return p ? `${p.ten_san_pham} (${p.ma_san_pham}): ${qty} cái đã bán` : null
   }).filter(Boolean)
 
+  const priceRankedProducts = asksPriceRanking
+    ? [...allProducts]
+        .sort((a, b) => asksExpensive ? b.gia_ban - a.gia_ban : a.gia_ban - b.gia_ban)
+        .slice(0, 5)
+        .map((p) => `- ${p.ten_san_pham} (${p.ma_san_pham}): ${fmt(p.gia_ban)}, tồn ${p.so_luong_ton}`)
+        .join('\n')
+    : ''
+
   const payMap = {}
   allOrders.forEach((o) => {
     payMap[o.phuong_thuc_tt] = (payMap[o.phuong_thuc_tt] || 0) + 1
@@ -117,6 +132,8 @@ ${topProducts.length ? topProducts.map((p, i) => `  ${i + 1}. ${p}`).join('\n') 
 
 ⭐ ĐÁNH GIÁ GẦN ĐÂY (trung bình: ${avgRating}⭐):
 ${recentReviews.map((r) => `  • ${r.diem_danh_gia}⭐: "${r.noi_dung?.slice(0, 80) || 'Không có nội dung'}"`).join('\n') || '  Chưa có đánh giá'}
+
+${asksPriceRanking ? `=== SẢN PHẨM ${asksExpensive ? 'GIÁ CAO NHẤT' : 'GIÁ THẤP NHẤT'} (đang kinh doanh) ===\n${priceRankedProducts || 'Không có dữ liệu sản phẩm'}` : ''}
 `
 
   const systemPrompt = `Bạn là trợ lý AI phân tích kinh doanh thông minh cho admin cửa hàng TechParts - chuyên linh kiện điện tử.
@@ -128,6 +145,10 @@ NHIỆM VỤ:
 - Đưa ra nhận xét, insight và gợi ý hành động cụ thể khi phù hợp
 - Dùng ngôn ngữ tiếng Việt, thân thiện và chuyên nghiệp
 - Dùng emoji và markdown (**bold**, bullet point) để dễ đọc
+- Chỉ trả lời đúng trọng tâm câu hỏi; chỉ dùng phần dữ liệu liên quan trực tiếp
+- Không tự liệt kê sản phẩm, đơn hàng hoặc số liệu nếu admin không hỏi đến
+- Nếu câu hỏi nằm ngoài dữ liệu được cung cấp, nói rõ chưa có dữ liệu để kết luận; không suy đoán hoặc đổi chủ đề sang sản phẩm
+- Khi hỏi sản phẩm giá cao/thấp nhất, dùng đúng bảng xếp hạng giá trong dữ liệu và nêu tối đa 5 sản phẩm
 - Ngắn gọn, súc tích, tập trung vào thông tin có giá trị`
 
   const messages = [{ role: 'system', content: systemPrompt }]
