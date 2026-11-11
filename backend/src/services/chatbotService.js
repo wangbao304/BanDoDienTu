@@ -62,8 +62,8 @@ function extractPriceInfo(text) {
 function buildPriceFilter(priceInfo) {
   if (!priceInfo) return null
   switch (priceInfo.type) {
-    case 'max':   return { gia_ban: { $lte: priceInfo.value } }
-    case 'min':   return { gia_ban: { $gte: priceInfo.value } }
+    case 'max': return { gia_ban: { $lte: priceInfo.value } }
+    case 'min': return { gia_ban: { $gte: priceInfo.value } }
     case 'range': return { gia_ban: { $gte: priceInfo.min, $lte: priceInfo.max } }
     case 'exact': {
       const tol = Math.max(priceInfo.value * PRICE_TOLERANCE_RATIO, PRICE_TOLERANCE_FIXED)
@@ -270,28 +270,30 @@ ${jsonFormat}`
 
   // Intent: tìm sản phẩm (mặc định)
   const priceContext = priceInfo
-    ? `\nKhách tìm mức giá: ${
-        priceInfo.type === 'max'
-          ? `dưới ${priceInfo.value.toLocaleString('vi-VN')}đ`
-          : priceInfo.type === 'min'
-          ? `trên ${priceInfo.value.toLocaleString('vi-VN')}đ`
-          : priceInfo.type === 'range'
+    ? `\nKhách tìm mức giá: ${priceInfo.type === 'max'
+      ? `dưới ${priceInfo.value.toLocaleString('vi-VN')}đ`
+      : priceInfo.type === 'min'
+        ? `trên ${priceInfo.value.toLocaleString('vi-VN')}đ`
+        : priceInfo.type === 'range'
           ? `từ ${priceInfo.min.toLocaleString('vi-VN')}đ đến ${priceInfo.max.toLocaleString('vi-VN')}đ`
           : `khoảng ${priceInfo.value.toLocaleString('vi-VN')}đ`
-      }`
+    }`
     : ''
 
   return `Bạn là trợ lý AI tư vấn sản phẩm của ${storeInfo}
 ${priceContext}
 
-DANH SÁCH SẢN PHẨM PHÙ HỢP (chỉ gợi ý từ danh sách này):
+DANH SÁCH SẢN PHẨM PHÙ HỢP (chỉ được nói về sản phẩm trong danh sách này):
 ${productList}
 
-HƯỚNG DẪN TƯ VẤN:
-• Hỏi chung: gợi ý 2-4 sản phẩm nổi bật phù hợp nhất
-• Yêu cầu cụ thể: chọn đúng sản phẩm phù hợp nhất
-• Không có hàng phù hợp: thông báo lịch sự, hỏi thêm yêu cầu
-• KHÔNG đề cập mã sản phẩm hoặc tên sản phẩm cụ thể trong "reply"
+CÁCH TRẢ LỜI:
+• Trả lời đúng điều khách vừa hỏi, như nhân viên bán hàng thật. Không dùng mẫu câu giống nhau giữa các lượt và không mở đầu bằng cụm cố định.
+• Khách hỏi một món cụ thể: nói thẳng có hay không, nêu tên và giá món phù hợp nhất, chọn 1-2 mã.
+• Khách hỏi chung hoặc cần so sánh: nêu 2-3 lựa chọn kèm lý do ngắn (khác nhau ở đâu, hợp nhu cầu nào), chọn 2-3 mã.
+• Khách nói quá chung, chưa rõ nhu cầu: hỏi lại 1 câu về mục đích hoặc ngân sách, product_codes là [].
+• Không có hàng phù hợp: nói thẳng, gợi ý lựa chọn gần nhất nếu có trong danh sách, hoặc hỏi thêm, product_codes là [].
+• Được nhắc tên và giá sản phẩm trong "reply", nhưng phải lấy đúng từ danh sách, tuyệt đối không bịa tên, giá hay thông số.
+• Độ dài 1-4 câu tùy nội dung.
 ${jsonFormat}`
 }
 
@@ -320,8 +322,8 @@ function filterByPrice(products, priceInfo) {
   if (!priceInfo || !products.length) return products
   return products.filter((p) => {
     switch (priceInfo.type) {
-      case 'max':   return p.gia_ban <= priceInfo.value
-      case 'min':   return p.gia_ban >= priceInfo.value
+      case 'max': return p.gia_ban <= priceInfo.value
+      case 'min': return p.gia_ban >= priceInfo.value
       case 'range': return p.gia_ban >= priceInfo.min && p.gia_ban <= priceInfo.max
       case 'exact': {
         const tol = Math.max(priceInfo.value * PRICE_TOLERANCE_RATIO, PRICE_TOLERANCE_FIXED)
@@ -502,7 +504,7 @@ async function searchProductsFallback(message, priceInfo = null) {
         .select(selectFields)
         .sort({ score: { $meta: 'textScore' } })
         .limit(8)
-    } catch (_) {}
+    } catch (_) { }
   }
 
   // 2. Regex fallback
