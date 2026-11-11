@@ -12,6 +12,9 @@ import apiRoutes from './src/routes/index.js'
 
 const app = express()
 
+// Hỗ trợ reverse proxy (Vercel, Nginx, Cloudflare) để rate-limiter nhận đúng IP client
+app.set('trust proxy', 1)
+
 // ── Bảo mật HTTP headers ─────────────────────────────────────────────────────
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' }, // cho phép load ảnh từ CDN
