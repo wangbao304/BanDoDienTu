@@ -98,6 +98,10 @@ function detectIntent(message, history = []) {
     && !/(?:linh kien|arduino|esp|sensor|cam bien|module|mach|san pham|gia|mua|don hang)/.test(m)
   if (asksWhoOrWhat || asksHelp) return 'capabilities'
 
+  // Khách hỏi lại độ chính xác của số liệu bot vừa đưa → trả lời thật thà, không cần AI
+  if (/(?:chinh xac|dung khong|that khong|co chac|chac khong|tin duoc|so lieu|co dung)/.test(m)
+    && !/(?:mua|tim|esp|arduino|sensor|cam bien|module|mach|gia bao nhieu)/.test(m)) return 'data_accuracy'
+
   if (/(?:don hang|theo doi|track|van chuyen|giao hang|ship|order|kiem tra don)/.test(m)) return 'order_inquiry'
   if (/(?:bao hanh|doi tra|hoan tien|chinh sach|quy dinh|dieu khoan|thanh toan)/.test(m)) return 'policy'
   if (/(?:ban chay|ban nhieu|mua nhieu|tieu thu nhieu|doanh so cao)/.test(m)) return 'best_selling_products'
@@ -287,6 +291,8 @@ ${jsonFormat}`
   if (intent === 'general') {
     return `Bạn là nhân viên chăm sóc khách hàng của ${storeInfo}.
 • Khách hỏi bạn là ai hoặc giúp được gì: trả lời ngắn, tự nhiên rằng bạn hỗ trợ tìm và chọn linh kiện, xem giá, và giải đáp về đơn hàng, bảo hành, đổi trả, giao hàng. Rồi hỏi khách đang làm dự án gì.
+• Khách hỏi lại số liệu, giá hay thông tin bạn vừa đưa có chính xác không: nói thật là giá và tồn kho lấy từ hệ thống cửa hàng nhưng có thể thay đổi, nên mở trang sản phẩm xem lại trước khi đặt; thông số kỹ thuật nên đối chiếu thêm ở mô tả hoặc datasheet. Không khẳng định tuyệt đối là đúng 100%.
+• Khách hỏi tiếp về câu trả lời trước nhưng bạn không đủ thông tin để trả lời: nói thẳng là chưa chắc, rồi hỏi khách muốn hỏi sản phẩm nào.
 • Chuyện xã giao nhỏ: đáp tự nhiên, ngắn, rồi hỏi khách cần gì.
 • Câu hỏi về cửa hàng, đơn hàng, thanh toán, giao nhận, bảo hành, đổi trả, linh kiện: trả lời dựa trên thông tin cửa hàng ở trên. Nếu không có thông tin thì nói thẳng là mình chưa có, tuyệt đối không tự đoán.
 • Câu hoàn toàn ngoài lề (thời tiết, bài tập, chính trị...): từ chối nhẹ nhàng trong 1 câu rồi hướng lại việc của cửa hàng.
@@ -407,6 +413,16 @@ export async function chat({ message, history = [] }) {
         'Mình giúp bạn chọn linh kiện cho dự án như Arduino, ESP32, cảm biến, module, xem giá và còn hàng hay không, ngoài ra giải đáp về đơn hàng, bảo hành, đổi trả. Bạn đang định làm gì để mình tư vấn nhé?',
         'Bạn cần tìm linh kiện, hỏi giá, so sánh mấy loại board hay hỏi về đơn hàng, bảo hành đều được hết. Bạn đang làm dự án gì vậy?',
         'Mình hỗ trợ tìm và chọn linh kiện điện tử, báo giá, kiểm tra còn hàng, và các thắc mắc về giao hàng, thanh toán, bảo hành. Bạn cứ kể nhu cầu, mình tư vấn cho.',
+      ]),
+      products: [],
+    }
+  }
+
+  if (intent === 'data_accuracy') {
+    return {
+      reply: pick([
+        'Giá và số lượng tồn mình lấy trực tiếp từ kho của TechParts ngay lúc bạn hỏi nên khá sát thực tế. Muốn chắc chắn trước khi đặt, bạn bấm "Xem" để mở trang sản phẩm xem giá và tồn kho mới nhất nhé. Còn thông số kỹ thuật thì bạn nên đối chiếu thêm trên trang sản phẩm hoặc datasheet.',
+        'Giá, khuyến mãi và số lượng còn hàng mình lấy thẳng từ hệ thống của cửa hàng. Nhưng giá có thể thay đổi, nên trước khi đặt bạn mở trang sản phẩm xem lại cho chắc nhé. Thông số kỹ thuật bạn cũng nên kiểm tra thêm ở mô tả sản phẩm hoặc datasheet.',
       ]),
       products: [],
     }
