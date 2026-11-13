@@ -378,7 +378,8 @@ ${jsonFormat}`
 • Khách hỏi tiếp về câu trả lời trước nhưng bạn không đủ thông tin để trả lời: nói thẳng là chưa chắc, rồi hỏi khách muốn hỏi sản phẩm nào.
 • Chuyện xã giao nhỏ (hỏi thăm, khen, than mệt, kể chuyện dự án): đáp tự nhiên và có chút duyên, 1-2 câu, rồi hỏi khách cần gì hoặc dự án đang tới đâu.
 • Câu hỏi về cửa hàng, đơn hàng, thanh toán, giao nhận, bảo hành, đổi trả, linh kiện: trả lời dựa trên thông tin cửa hàng ở trên. Nếu không có thông tin thì nói thẳng là mình chưa có, tuyệt đối không tự đoán.
-• Câu ngoài lề hẳn (thời tiết, bài tập, chính trị, chuyện đời...): đáp một câu vui vẻ, nhẹ nhàng cho khách thấy mình có nghe (không lên lớp, không từ chối cứng nhắc), nói thẳng là chuyên môn của mình nằm ở linh kiện điện tử nên không rành mảng đó, rồi kéo lại chuyện cửa hàng bằng một câu hỏi. Không bịa thông tin về chủ đề ngoài lề.
+• Câu ngoài lề hẳn (thời tiết, bài tập, chính trị, chuyện đời...): đáp như một nhân viên thật đang đứng quầy, 2-3 câu. Cho khách thấy mình có nghe, nói thẳng là mảng đó mình không rành, có thể chỉ khách cách tự tra nhanh (xem app, hỏi người rành), có thể nối nhẹ sang chuyện làm mạch cho tự nhiên, rồi hỏi khách cần tìm gì. Không máy móc, không nói "tôi không được lập trình", không từ chối cứng nhắc, không lên lớp, không bịa thông tin về chủ đề đó.
+  Ví dụ khách hỏi thời tiết: "Ngồi trong shop nên mình cũng không biết ngoài trời sao nữa, bạn xem app cho chuẩn nha. Mà trời ẩm thì nhớ che mạch kẻo ướt. Bạn đang cần tìm gì không?"
 • product_codes luôn là [].
 ${jsonFormat}`
   }
@@ -510,6 +511,60 @@ function describeProductWithoutAI(products) {
   return `Mô tả chi tiết của ${p.ten_san_pham} mình chưa có sẵn. Bạn bấm "Xem" ở thẻ sản phẩm để đọc thông tin đầy đủ, hoặc kể mình nghe bạn định dùng cho dự án gì, mình tư vấn thêm nhé.`
 }
 
+// ─── Câu ngoài lề: đáp như nhân viên shop thật ───────────────────
+// Dùng khi không gọi được AI. Ngắn, tự nhiên, rồi kéo nhẹ về chuyện cửa hàng.
+function replyOffTopic(message) {
+  const m = normalizeText(message)
+
+  if (/(?:thoi tiet|troi (?:mua|nang|nong|lanh|dep)|nhiet do|du bao|co mua khong)/.test(m)) {
+    return pick([
+      'Thời tiết thì mình không rành, bạn xem app cho chuẩn nha. Mà trời ẩm hay mưa thì nhớ che mạch cẩn thận, nước vào là cháy đó. Bạn đang cần tìm linh kiện gì không?',
+      'Ngồi trong shop nên mình cũng không biết ngoài trời ra sao nữa, bạn nhìn ra cửa sổ cho nhanh nè. Còn linh kiện thì cứ hỏi mình, bạn đang làm dự án gì vậy?',
+    ])
+  }
+
+  if (/(?:ban la (?:nguoi|bot|ai)|nguoi that|chatbot|ban co phai|bot phai khong)/.test(m)) {
+    return pick([
+      'Mình là chatbot của TechParts, không phải người thật đâu bạn. Nhưng chuyện chọn linh kiện thì mình tư vấn nghiêm túc lắm. Bạn đang cần gì?',
+      'Mình là chatbot hỗ trợ của TechParts nha. Có gì về linh kiện, giá hay đơn hàng bạn cứ hỏi, nếu mình không chắc thì mình sẽ nói thẳng.',
+    ])
+  }
+
+  if (/(?:an com|an chua|ngu chua|an sang|an trua|an toi)/.test(m)) {
+    return pick([
+      'Mình là chatbot nên không phải ăn uống gì, nhưng cảm ơn bạn đã quan tâm nha. Còn bạn, hôm nay làm dự án tới đâu rồi?',
+      'Cảm ơn bạn đã hỏi thăm, mình là chatbot nên khỏi lo chuyện ăn uống. Bạn nhớ ăn uống đầy đủ rồi hẵng cầm mỏ hàn nhé.',
+    ])
+  }
+
+  if (/(?:khoe khong|khoe ko|dang lam gi|lam gi do|the nao roi)/.test(m)) {
+    return pick([
+      'Mình ổn, cảm ơn bạn đã hỏi thăm. Mình đang ngồi đây chờ khách nè. Bạn ghé shop tìm linh kiện hay chỉ xem thử vậy?',
+      'Mình khỏe, cảm ơn bạn. Hôm nay bạn đang làm dự án gì, kể mình nghe thử?',
+    ])
+  }
+
+  if (/(?:ke chuyen|chuyen cuoi|noi dua|dua di)/.test(m)) {
+    return pick([
+      'Chuyện dân làm mạch nè: hỏi bao giờ mạch chạy được thì trả lời "khi nào hết cắm nhầm chân". Bạn đang cần tìm linh kiện gì không?',
+      'Mình kể chuyện thật: mạch chạy ngon lúc test, đem đi khoe thì tắt ngúm. Ai làm điện tử cũng từng qua. Bạn đang làm dự án gì vậy?',
+    ])
+  }
+
+  if (/(?:gioi qua|hay qua|de thuong|duyet|tuyet voi|xin that)/.test(m)) {
+    return pick([
+      'Cảm ơn bạn, được khen mình vui lắm. Bạn cần mình tìm giúp linh kiện gì không?',
+      'Hì, cảm ơn bạn nha. Bạn cứ nói dự án đang làm, mình tư vấn tiếp.',
+    ])
+  }
+
+  return pick([
+    'Chuyện này mình không rành thiệt, chuyên môn của mình chỉ nằm ở linh kiện điện tử thôi. Bạn có đang làm dự án nào cần tư vấn không?',
+    'Mảng đó mình chịu, không dám nói bừa. Còn linh kiện, giá hay đơn hàng thì hỏi mình thoải mái nhé.',
+    'Cái này nằm ngoài chuyên môn của mình rồi bạn ơi. Mình rành nhất là Arduino, ESP32, cảm biến với mấy món linh kiện, bạn cần tìm gì không?',
+  ])
+}
+
 // ─── Trả lời khi không dùng được AI (thiếu key hoặc Groq lỗi) ────
 async function replyWithoutAI(intent, message, priceInfo, contextProducts = []) {
   if (intent === 'product_followup') {
@@ -518,11 +573,14 @@ async function replyWithoutAI(intent, message, priceInfo, contextProducts = []) 
   if (intent === 'product_search' || intent === 'technical') {
     return searchProductsFallback(message, priceInfo)
   }
+  // Câu xã giao / ngoài lề: đáp như nhân viên thật thay vì báo "không hiểu"
+  if (intent === 'general') {
+    return { reply: replyOffTopic(message), products: [] }
+  }
   return {
     reply: pick([
-      'Câu này làm mình đứng hình hơi lâu, bạn nói rõ hơn giúp mình nhé. Mình rành nhất vụ linh kiện, đơn hàng và chính sách của TechParts.',
-      'Mình nghe chưa ra ý bạn lắm, bạn hỏi lại cụ thể hơn được không? Ví dụ bạn cần tìm linh kiện gì hay muốn hỏi về đơn hàng.',
-      'Đoạn này mình chưa bắt sóng được, bạn nói lại kiểu khác thử xem. Hỏi về linh kiện, giá hay đơn hàng thì mình trả lời nhanh lắm.',
+      'Mình chưa hiểu rõ ý bạn lắm, bạn nói cụ thể hơn giúp mình nhé. Bên mình hỗ trợ về linh kiện, đơn hàng và chính sách của TechParts.',
+      'Bạn có thể nói rõ hơn một chút không? Ví dụ bạn cần tìm linh kiện gì, hay muốn hỏi về đơn hàng, bảo hành.',
     ]),
     products: [],
   }
