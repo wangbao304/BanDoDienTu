@@ -10,6 +10,9 @@ const MAX_PRODUCTS_RETURNED = 4    // Tối đa SP hiển thị cho khách
 const PRICE_TOLERANCE_RATIO = 0.25 // ±25% khi lọc giá chính xác
 const PRICE_TOLERANCE_FIXED = 50000 // ±50,000đ cố định khi lọc giá
 
+// Chọn ngẫu nhiên 1 câu trong danh sách để câu trả lời cứng không bị lặp
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)]
+
 function normalizeText(text = '') {
   return text
     .toLocaleLowerCase('vi')
@@ -30,7 +33,8 @@ function extractPriceInfo(text) {
   }
 
   // Khoảng giá: "từ 100k đến 300k", "100k-300k", "100000 đến 300000"
-  const rangeMatch = t.match(/(?:từ|tu)?\s*(\d+)\s*(k)?\s*(?:đến|den|tới|toi|-)\s*(\d+)\s*(k)?\b/)
+  // (?<![\p{L}\d]) để không bắt nhầm số nằm trong tên linh kiện như "esp32-cam"
+  const rangeMatch = t.match(/(?:từ|tu)?\s*(?<![\p{L}\d])(\d+)\s*(k)?\s*(?:đến|den|tới|toi|-)\s*(\d+)\s*(k)?\b/u)
   if (rangeMatch) {
     let min = parseInt(rangeMatch[1])
     let max = parseInt(rangeMatch[3])
@@ -49,10 +53,11 @@ function extractPriceInfo(text) {
   }
 
   // Giá chính xác: "100k", "200000đ", "150.000"
-  const exactK = t.match(/(\d+)\s*k\b/)
+  // Số phải đứng riêng, không dính chữ cái phía trước (tránh ESP8266, MPU6050, 18650...)
+  const exactK = t.match(/(?<![\p{L}\d])(\d+)\s*k\b/u)
   if (exactK) return { type: 'exact', value: parseInt(exactK[1]) * 1000 }
 
-  const exactNum = t.match(/(\d{4,})\s*(?:đ|d|vnd)?/)
+  const exactNum = t.match(/(?<![\p{L}\d])(\d{4,})\s*(?:đ|d|vnd)?/u)
   if (exactNum) return { type: 'exact', value: parseInt(exactNum[1]) }
 
   return null
@@ -83,6 +88,16 @@ function detectIntent(message, history = []) {
   if (isPriceFollowUp && /(?:cao nhat|dat nhat|dat hon|gia cao)/.test(m)) return 'most_expensive_product'
   if (/(?:^|\b)(?:xin chao|hello|hi|chao|hey|alo|bat dau)(?:\b|$)/.test(m)) return 'greeting'
   if (/(?:cam on|thank|tam biet|bye|ok roi|khong can)/.test(m)) return 'thanks'
+
+  // Hỏi bot là ai / làm được gì / shop bán gì → trả lời ngay, không cần gọi AI
+  const asksWhoOrWhat = /\b(?:ban|shop|em)\s+(?:la\s+(?:ai|gi)|ten\s+gi)\b/.test(m)
+    || /\b(?:shop|cua hang)\s+ban\s+gi\b/.test(m)
+  const asksHelp = m.length <= 40
+    && /(?:giup|ho tro|lam duoc|lam gi|biet gi|tu van)/.test(m)
+    && /\bgi\b/.test(m)
+    && !/(?:linh kien|arduino|esp|sensor|cam bien|module|mach|san pham|gia|mua|don hang)/.test(m)
+  if (asksWhoOrWhat || asksHelp) return 'capabilities'
+
   if (/(?:don hang|theo doi|track|van chuyen|giao hang|ship|order|kiem tra don)/.test(m)) return 'order_inquiry'
   if (/(?:bao hanh|doi tra|hoan tien|chinh sach|quy dinh|dieu khoan|thanh toan)/.test(m)) return 'policy'
   if (/(?:ban chay|ban nhieu|mua nhieu|tieu thu nhieu|doanh so cao)/.test(m)) return 'best_selling_products'
@@ -90,8 +105,10 @@ function detectIntent(message, history = []) {
     && /(?:gia|san pham|linh kien|cai nao|loai nao)/.test(m)) {
     return /(?:thap nhat|re nhat)/.test(m) ? 'cheapest_product' : 'most_expensive_product'
   }
-  if (/(?:gia cao|gia thap|dat|re)/.test(m) && /(?:gia|san pham|linh kien|cai nao|loai nao)/.test(m)) {
-    return /(?:gia thap|re)/.test(m) ? 'low_priced_products' : 'high_priced_products'
+  // \b để "relay" không bị hiểu là "re" (rẻ), "dat hang" không bị hiểu là "đắt"
+  if (/\b(?:gia cao|gia thap|dat(?!\s+hang)|re)\b/.test(m)
+    && /\b(?:gia|san pham|linh kien|cai nao|loai nao)\b/.test(m)) {
+    return /\b(?:gia thap|re)\b/.test(m) ? 'low_priced_products' : 'high_priced_products'
   }
   if (/(?:duoi|toi da|khong qua|tren|hon|tu|tam|khoang)\s*\d+\s*k?\b/.test(m)) return 'product_search'
   if (/(?:cai dat|huong dan|su dung|ket noi|loi|fix|sua|khong hoat dong|code|lap trinh)/.test(m)
@@ -200,6 +217,7 @@ function buildSystemPrompt(intent, productList, priceInfo) {
 • Bảo hành: 3-6 tháng | Đổi trả: 7 ngày nếu lỗi nhà sản xuất
 • Giao hàng toàn quốc | Hỗ trợ kỹ thuật cơ bản`
 
+  // Phong cách giao tiếp + định dạng JSON: dùng chung cho mọi nhánh
   const jsonFormat = `
 PHONG CÁCH GIAO TIẾP:
 • Xưng "mình", gọi khách là "bạn". Nói như nhân viên cửa hàng linh kiện thân thiện, tự nhiên, không như máy.
@@ -216,6 +234,7 @@ QUY TẮC ĐỊNH DẠNG (BẮT BUỘC - chỉ trả về JSON, không thêm ch�
 • Chỉ gợi ý sản phẩm có tồn kho > 0.
 • Tối đa ${MAX_PRODUCTS_RETURNED} mã, nhưng nên chọn ít hơn nếu khách hỏi cụ thể.`
 
+  // Intent: chào hỏi
   if (intent === 'greeting') {
     return `Bạn là nhân viên tư vấn của ${storeInfo}
 
@@ -223,6 +242,7 @@ Chào khách thân thiện và hỏi khách cần tìm gì.
 ${jsonFormat}`
   }
 
+  // Intent: cảm ơn / kết thúc
   if (intent === 'thanks') {
     return `Bạn là nhân viên tư vấn của ${storeInfo}
 
@@ -230,6 +250,7 @@ ${jsonFormat}`
 ${jsonFormat}`
   }
 
+  // Intent: hỏi đơn hàng
   if (intent === 'order_inquiry') {
     return `Bạn là nhân viên tư vấn của ${storeInfo}
 
@@ -239,6 +260,7 @@ Khách đang hỏi về đơn hàng. Hướng dẫn khách:
 ${jsonFormat}`
   }
 
+  // Intent: hỏi chính sách
   if (intent === 'policy') {
     return `Bạn là nhân viên tư vấn của ${storeInfo}
 
@@ -250,6 +272,7 @@ Trả lời về chính sách của cửa hàng dựa trên thông tin sau:
 ${jsonFormat}`
   }
 
+  // Intent: hỗ trợ kỹ thuật
   if (intent === 'technical') {
     return `Bạn là nhân viên tư vấn kỹ thuật của ${storeInfo}
 
@@ -260,15 +283,18 @@ Trả lời câu hỏi kỹ thuật về linh kiện điện tử, gợi ý sả
 ${jsonFormat}`
   }
 
+  // Intent: câu hỏi chung / xã giao
   if (intent === 'general') {
     return `Bạn là nhân viên chăm sóc khách hàng của ${storeInfo}.
+• Khách hỏi bạn là ai hoặc giúp được gì: trả lời ngắn, tự nhiên rằng bạn hỗ trợ tìm và chọn linh kiện, xem giá, và giải đáp về đơn hàng, bảo hành, đổi trả, giao hàng. Rồi hỏi khách đang làm dự án gì.
 • Chuyện xã giao nhỏ: đáp tự nhiên, ngắn, rồi hỏi khách cần gì.
-• Câu hỏi về cửa hàng, đơn hàng, thanh toán, giao nhận, bảo hành, đổi trả, linh kiện: trả lời dựa trên thông tin cửa hàng ở trên. Nếu không có thông tin thì nói thẳng là mình chưa có thông tin, tuyệt đối không tự đoán.
+• Câu hỏi về cửa hàng, đơn hàng, thanh toán, giao nhận, bảo hành, đổi trả, linh kiện: trả lời dựa trên thông tin cửa hàng ở trên. Nếu không có thông tin thì nói thẳng là mình chưa có, tuyệt đối không tự đoán.
 • Câu hoàn toàn ngoài lề (thời tiết, bài tập, chính trị...): từ chối nhẹ nhàng trong 1 câu rồi hướng lại việc của cửa hàng.
 • product_codes luôn là [].
 ${jsonFormat}`
   }
 
+  // Intent: tìm sản phẩm (mặc định)
   const priceContext = priceInfo
     ? `\nKhách tìm mức giá: ${priceInfo.type === 'max'
       ? `dưới ${priceInfo.value.toLocaleString('vi-VN')}đ`
@@ -334,23 +360,54 @@ function filterByPrice(products, priceInfo) {
   })
 }
 
+// ─── Trả lời khi không dùng được AI (thiếu key hoặc Groq lỗi) ────
+async function replyWithoutAI(intent, message, priceInfo) {
+  if (intent === 'product_search' || intent === 'technical') {
+    return searchProductsFallback(message, priceInfo)
+  }
+  return {
+    reply: pick([
+      'Mình chưa trả lời được câu này, bạn nói rõ hơn giúp mình nhé. Mình hỗ trợ về linh kiện, đơn hàng và chính sách của TechParts.',
+      'Hơi khó hiểu một chút, bạn hỏi lại cụ thể hơn được không? Ví dụ bạn cần tìm linh kiện gì hay cần hỏi về đơn hàng.',
+    ]),
+    products: [],
+  }
+}
+
 // ─── Hàm chat chính ──────────────────────────────────────────────
 export async function chat({ message, history = [] }) {
   if (!message?.trim()) throw new AppError('Thiếu nội dung tin nhắn', 400)
 
   const intent = detectIntent(message, history)
 
-  // Greeting/thanks: phản hồi nhanh không cần query DB
+  // Các intent trả lời nhanh: không cần query DB, không cần gọi AI
   if (intent === 'greeting') {
     return {
-      reply:
-        'Xin chào! Tôi là trợ lý AI của TechParts 🤖 Bạn đang cần tìm linh kiện gì? Tôi có thể giúp bạn tìm Arduino, ESP32, sensors, modules và nhiều linh kiện khác!',
+      reply: pick([
+        'Chào bạn! Bạn đang tìm linh kiện gì để mình xem giúp nhé?',
+        'Hi bạn, TechParts nghe đây. Bạn cần mua gì hay cần hỏi gì không?',
+        'Chào bạn nha, hôm nay bạn định làm dự án gì vậy?',
+      ]),
       products: [],
     }
   }
   if (intent === 'thanks') {
     return {
-      reply: 'Cảm ơn bạn đã ghé TechParts! 😊 Nếu cần tư vấn thêm, tôi luôn sẵn sàng hỗ trợ nhé!',
+      reply: pick([
+        'Không có gì đâu bạn, cần gì cứ nhắn mình nhé!',
+        'Cảm ơn bạn đã ghé TechParts, có gì thắc mắc cứ hỏi tiếp nha.',
+        'Ok bạn, khi nào cần thêm linh kiện cứ nhắn mình.',
+      ]),
+      products: [],
+    }
+  }
+  if (intent === 'capabilities') {
+    return {
+      reply: pick([
+        'Mình giúp bạn chọn linh kiện cho dự án như Arduino, ESP32, cảm biến, module, xem giá và còn hàng hay không, ngoài ra giải đáp về đơn hàng, bảo hành, đổi trả. Bạn đang định làm gì để mình tư vấn nhé?',
+        'Bạn cần tìm linh kiện, hỏi giá, so sánh mấy loại board hay hỏi về đơn hàng, bảo hành đều được hết. Bạn đang làm dự án gì vậy?',
+        'Mình hỗ trợ tìm và chọn linh kiện điện tử, báo giá, kiểm tra còn hàng, và các thắc mắc về giao hàng, thanh toán, bảo hành. Bạn cứ kể nhu cầu, mình tư vấn cho.',
+      ]),
       products: [],
     }
   }
@@ -415,25 +472,24 @@ export async function chat({ message, history = [] }) {
   }
   messages.push({ role: 'user', content: message })
 
-  // Gọi Groq AI
+  // Thiếu API key: vẫn trả lời được bằng tìm kiếm cục bộ thay vì báo lỗi 500
   if (!process.env.GROQ_API_KEY) {
     console.error('GROQ_API_KEY is not set!')
-    throw new AppError('API key chưa được cấu hình', 500)
+    return replyWithoutAI(intent, message, priceInfo)
   }
+
+  // Gọi Groq AI
   let rawContent = null
   try {
     rawContent = await chatWithGroq({
       messages,
-      temperature: 0.5,
+      temperature: 0.7,
       max_tokens: 800,
       json: true,
     })
   } catch (err) {
     console.warn('Groq AI error, falling back to local search:', err.message)
-    if (intent !== 'product_search' && intent !== 'technical') {
-      return { reply: 'Xin lỗi, hiện tôi chưa thể trả lời câu hỏi này. Tôi có thể hỗ trợ về sản phẩm, đơn hàng, thanh toán và chính sách của TechParts.', products: [] }
-    }
-    return await searchProductsFallback(message, priceInfo)
+    return replyWithoutAI(intent, message, priceInfo)
   }
 
   // Parse JSON response
@@ -443,12 +499,12 @@ export async function chat({ message, history = [] }) {
       reply:
         typeof rawContent === 'string' && rawContent.length < 500
           ? rawContent
-          : 'Xin lỗi, tôi không thể trả lời lúc này. Bạn thử hỏi lại nhé!',
+          : 'Mình chưa trả lời được lúc này, bạn thử hỏi lại nhé!',
       products: [],
     }
   }
 
-  let reply = parsed.reply || 'Xin lỗi, tôi không thể trả lời lúc này.'
+  let reply = parsed.reply || 'Mình chưa trả lời được lúc này, bạn thử hỏi lại nhé!'
   let products = []
 
   // Lấy sản phẩm theo mã AI gợi ý
@@ -470,7 +526,7 @@ export async function chat({ message, history = [] }) {
     if (priceInfo) {
       const filtered = filterByPrice(products, priceInfo)
       if (filtered.length === 0 && priceInfo.type === 'exact') {
-        reply = `Xin lỗi, TechParts hiện chưa có sản phẩm nào sát mức giá ${priceInfo.value.toLocaleString('vi-VN')}đ. Bạn có thể điều chỉnh ngân sách hoặc mô tả cụ thể hơn về linh kiện cần tìm nhé!`
+        reply = `Mình chưa có sản phẩm nào sát mức giá ${priceInfo.value.toLocaleString('vi-VN')}đ. Bạn thử điều chỉnh ngân sách hoặc nói rõ hơn về linh kiện cần tìm nhé!`
         products = []
       } else if (filtered.length > 0) {
         products = filtered
@@ -541,8 +597,11 @@ async function searchProductsFallback(message, priceInfo = null) {
 
   const reply =
     matched.length > 0
-      ? 'Tôi tìm được một số sản phẩm có thể phù hợp tại TechParts:'
-      : 'Xin lỗi, TechParts hiện chưa có sản phẩm phù hợp. Bạn thử mô tả cụ thể hơn về linh kiện cần tìm nhé!'
+      ? pick([
+        'Mình tìm được vài sản phẩm có thể hợp với bạn đây:',
+        'Bạn xem thử mấy sản phẩm này nhé:',
+      ])
+      : 'Mình chưa thấy sản phẩm nào khớp lắm. Bạn mô tả rõ hơn giúp mình nhé, ví dụ loại linh kiện hoặc ngân sách?'
 
   return { reply, products: matched.slice(0, MAX_PRODUCTS_RETURNED) }
 }
