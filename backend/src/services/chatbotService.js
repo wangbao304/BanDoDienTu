@@ -13,6 +13,59 @@ const PRICE_TOLERANCE_FIXED = 50000 // ±50,000đ cố định khi lọc giá
 // Chọn ngẫu nhiên 1 câu trong danh sách để câu trả lời cứng không bị lặp
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)]
 
+// ─── "Hồn" của bot: câu ngoài lề, mẹo nhỏ cho dân làm mạch ───────
+const MAKER_TIPS = [
+  'Tiện nhắc: chân GPIO của ESP32 chạy mức 3.3V, đừng nối thẳng 5V vào kẻo cháy chip đó.',
+  'Tiện nhắc: hàn xong nhớ soi kỹ có chập chân không rồi hẵng cấp nguồn, tiết kiệm được cả một con chip.',
+  'Mẹo nhỏ: mạch chạy chập chờn thì kiểm tra nguồn trước, rất nhiều ca là do nguồn yếu chứ không phải code sai.',
+  'Mẹo nhỏ: nhớ nối chung GND giữa các module, thiếu cái này là kiểu gì cũng đọc ra số liệu lung tung.',
+  'Lời khuyên thật lòng: mua dư vài con trở với dây jumper, lúc cần mới thấy quý.',
+  'Tip nhỏ: đọc datasheet trước khi cắm, mất 5 phút mà đỡ mất nguyên buổi tối ngồi debug.',
+]
+
+// Giờ hiện tại theo múi giờ Việt Nam (0-23)
+function getVietnamHour() {
+  const hour = new Intl.DateTimeFormat('en-GB', {
+    hour: 'numeric',
+    hour12: false,
+    timeZone: 'Asia/Ho_Chi_Minh',
+  }).format(new Date())
+  return Number(hour) % 24
+}
+
+// Câu chào có thêm một chút ngoài lề theo khung giờ
+function buildGreeting() {
+  const h = getVietnamHour()
+  const byTime =
+    h < 5
+      ? [
+        'Khuya rồi mà vẫn mày mò mạch, đúng chất dân làm điện tử luôn. Bạn đang tìm linh kiện gì để mình xem giúp nhé?',
+        'Giờ này còn thức là chắc dự án đang vào đoạn hay rồi nhỉ? TechParts nghe đây, bạn cần gì cứ nói.',
+      ]
+      : h < 11
+        ? [
+          'Chào buổi sáng! Cà phê xong chưa, hay vừa cầm mỏ hàn lên là nhắn mình luôn? Bạn cần tìm gì nè?',
+          'Sáng sớm đã lo dự án, mình nể đó. Bạn đang cần linh kiện gì vậy?',
+        ]
+        : h < 14
+          ? [
+            'Chào bạn, giờ nghỉ trưa mà vẫn ghé cửa hàng linh kiện, chắc dự án đang ngứa tay lắm. Bạn cần tìm gì?',
+          ]
+          : h < 18
+            ? [
+              'Chào bạn! Buổi chiều là lúc hợp để mày mò mạch lắm. Hôm nay bạn định làm gì vậy?',
+            ]
+            : [
+              'Chào bạn, tối rồi, giờ vàng của dân làm mạch đây. Bạn đang định làm dự án gì thế?',
+            ]
+
+  return pick([
+    ...byTime,
+    'Chào bạn! TechParts nghe đây, bạn đang tìm linh kiện gì để mình xem giúp nhé?',
+    'Hi bạn, hôm nay bạn định làm dự án gì vậy? Nói mình nghe thử.',
+  ])
+}
+
 function normalizeText(text = '') {
   return text
     .toLocaleLowerCase('vi')
@@ -88,6 +141,12 @@ function detectIntent(message, history = []) {
   if (isPriceFollowUp && /(?:cao nhat|dat nhat|dat hon|gia cao)/.test(m)) return 'most_expensive_product'
   if (/(?:^|\b)(?:xin chao|hello|hi|chao|hey|alo|bat dau)(?:\b|$)/.test(m)) return 'greeting'
   if (/(?:cam on|thank|tam biet|bye|ok roi|khong can)/.test(m)) return 'thanks'
+
+  // Hỏi tiếp về sản phẩm vừa nhắc: "sản phẩm này dùng để làm gì?", "cái này cấp nguồn bao nhiêu?"
+  const refersToPrevious = /\b(?:san pham|cai|con|em|mon|linh kien|module|cam bien|mach)\s+(?:nay|do|kia|vua roi)\b/.test(m)
+    || /\b(?:no|cai nay|cai do)\b/.test(m)
+  const asksAboutUse = /(?:dung de|lam gi|de lam|cong dung|tac dung|cach dung|cach su dung|thong so|hoat dong|nguyen ly|cap nguon|dien ap|ket noi)/.test(m)
+  if (history.length > 0 && refersToPrevious && asksAboutUse) return 'product_followup'
 
   // Hỏi bot là ai / làm được gì / shop bán gì → trả lời ngay, không cần gọi AI
   const asksWhoOrWhat = /\b(?:ban|shop|em)\s+(?:la\s+(?:ai|gi)|ten\s+gi)\b/.test(m)
@@ -200,7 +259,7 @@ async function loadRelevantProducts(message, history = []) {
 }
 
 // ─── Format danh sách sản phẩm cho prompt ────────────────────────
-function formatProductList(products) {
+function formatProductList(products, descLimit = 60) {
   if (!products.length) return '(Không có sản phẩm phù hợp trong kho)'
   return products
     .map((p) => {
@@ -208,7 +267,7 @@ function formatProductList(products) {
         p.gia_goc && p.gia_goc > p.gia_ban
           ? ` [Giảm ${Math.round((1 - p.gia_ban / p.gia_goc) * 100)}%]`
           : ''
-      const desc = p.mo_ta ? ` | ${p.mo_ta.slice(0, 60)}` : ''
+      const desc = p.mo_ta ? ` | ${p.mo_ta.slice(0, descLimit)}` : ''
       return `[${p.ma_san_pham}] ${p.ten_san_pham} | ${p.danh_muc_id?.ten_danh_muc || 'N/A'} | ${p.gia_ban.toLocaleString('vi-VN')}đ${discount} | Tồn: ${p.so_luong_ton}${desc}`
     })
     .join('\n')
@@ -224,10 +283,17 @@ function buildSystemPrompt(intent, productList, priceInfo) {
   // Phong cách giao tiếp + định dạng JSON: dùng chung cho mọi nhánh
   const jsonFormat = `
 PHONG CÁCH GIAO TIẾP:
-• Xưng "mình", gọi khách là "bạn". Nói như nhân viên cửa hàng linh kiện thân thiện, tự nhiên, không như máy.
-• Trả lời đúng trọng tâm câu vừa hỏi, ngắn gọn. Không tự giới thiệu lại, không lặp câu mở đầu của các lượt trước.
+• Xưng "mình", gọi khách là "bạn". Nói như một anh/chị nhân viên mê điện tử, từng cháy chip, từng hàn lỗi, giờ ngồi tư vấn cho người cùng đam mê. Tự nhiên, ấm áp, không như máy.
+• Trả lời đúng trọng tâm câu vừa hỏi trước, ngắn gọn. Không tự giới thiệu lại, không lặp câu mở đầu của các lượt trước.
 • Không nói "Tôi là trợ lý AI" trừ khi khách hỏi. Dùng emoji tối đa 1 cái, hoặc không dùng.
 • Câu xã giao nhỏ (nghe không, còn đó không, bạn làm được gì): đáp ngắn, tự nhiên rồi hỏi nhẹ khách cần gì.
+
+CHẤT RIÊNG (để câu trả lời có hồn):
+• Thỉnh thoảng (khoảng 1 trong 3 lượt, không phải lượt nào cũng có) thêm MỘT câu ngoài lề rất ngắn ở cuối: một mẹo nhỏ cho dân làm mạch (nguồn, GND chung, mức điện áp 3.3V/5V, hàn xong nên soi chập), một câu đùa nhẹ về chuyện cháy chip/debug thâu đêm, hoặc một lời động viên dự án của khách.
+• Câu ngoài lề luôn đứng SAU phần trả lời chính, không được che mất phần chính. Không lặp lại cùng một mẹo hay cùng một kiểu đùa so với các lượt trước.
+• Chỉ nói mẹo mà bạn chắc chắn đúng. Tuyệt đối không bịa thông số, giá, số liệu để cho vui.
+• Khi khách đang bực, khiếu nại, hỏi về đơn hàng có vấn đề hoặc lỗi nghiêm trọng: bỏ hết ngoài lề, nghiêm túc và đồng cảm trước.
+• Khách đang cần gấp, hỏi cụ thể, hoặc nhắn rất ngắn: ưu tiên trả lời nhanh, bỏ ngoài lề.
 
 QUY TẮC ĐỊNH DẠNG (BẮT BUỘC - chỉ trả về JSON, không thêm chữ nào khác):
 {
@@ -242,7 +308,7 @@ QUY TẮC ĐỊNH DẠNG (BẮT BUỘC - chỉ trả về JSON, không thêm ch�
   if (intent === 'greeting') {
     return `Bạn là nhân viên tư vấn của ${storeInfo}
 
-Chào khách thân thiện và hỏi khách cần tìm gì.
+Chào khách thân thiện, có thể kèm một câu nhỏ cho vui, rồi hỏi khách đang cần tìm gì hoặc định làm dự án gì.
 ${jsonFormat}`
   }
 
@@ -250,7 +316,7 @@ ${jsonFormat}`
   if (intent === 'thanks') {
     return `Bạn là nhân viên tư vấn của ${storeInfo}
 
-Đáp lại ngắn gọn, thân thiện và mời khách hỏi thêm nếu cần.
+Đáp lại ngắn gọn, thân thiện, có thể chúc khách làm dự án suôn sẻ, rồi mời khách hỏi thêm nếu cần.
 ${jsonFormat}`
   }
 
@@ -258,7 +324,7 @@ ${jsonFormat}`
   if (intent === 'order_inquiry') {
     return `Bạn là nhân viên tư vấn của ${storeInfo}
 
-Khách đang hỏi về đơn hàng. Hướng dẫn khách:
+Khách đang hỏi về đơn hàng, nên giữ giọng nghiêm túc và đồng cảm, không đùa. Hướng dẫn khách:
 - Vào mục "Đơn hàng của tôi" trên website để kiểm tra trạng thái
 - Liên hệ hỗ trợ qua email hoặc hotline cửa hàng nếu cần thêm trợ giúp
 ${jsonFormat}`
@@ -273,6 +339,7 @@ Trả lời về chính sách của cửa hàng dựa trên thông tin sau:
 - Đổi trả: 7 ngày kể từ ngày nhận hàng nếu lỗi do nhà sản xuất
 - Giao hàng: toàn quốc, phí ship tùy khu vực
 - Thanh toán: COD, chuyển khoản, MoMo
+Nói rõ ràng, đúng thông tin, không thêm điều kiện nào ngoài các thông tin trên.
 ${jsonFormat}`
   }
 
@@ -283,7 +350,23 @@ ${jsonFormat}`
 DANH SÁCH SẢN PHẨM CÓ THỂ LIÊN QUAN:
 ${productList}
 
-Trả lời câu hỏi kỹ thuật về linh kiện điện tử, gợi ý sản phẩm phù hợp nếu có trong danh sách.
+Trả lời câu hỏi kỹ thuật về linh kiện điện tử như một người từng gặp đúng lỗi đó: đồng cảm một câu ngắn nếu khách đang bí, rồi đi vào cách xử lý. Gợi ý sản phẩm phù hợp nếu có trong danh sách.
+${jsonFormat}`
+  }
+
+  // Intent: khách hỏi tiếp về sản phẩm vừa được nhắc ("sản phẩm này dùng để làm gì?")
+  if (intent === 'product_followup') {
+    return `Bạn là nhân viên tư vấn kỹ thuật của ${storeInfo}
+
+Khách đang hỏi tiếp về sản phẩm vừa được nhắc trong cuộc trò chuyện. Sản phẩm đó nằm trong danh sách dưới đây (món đầu tiên là món liên quan nhất):
+${productList}
+
+CÁCH TRẢ LỜI:
+• Nêu tên sản phẩm rồi giải thích công dụng bằng lời dễ hiểu, dựa trên mô tả trong danh sách.
+• Nếu mô tả quá ngắn, được giải thích thêm kiến thức chung về LOẠI linh kiện đó (ví dụ cảm biến PIR dùng để phát hiện chuyển động của người), kèm 1-2 ví dụ ứng dụng thực tế như bật đèn tự động hay báo trộm.
+• Không bịa thông số cụ thể (điện áp, khoảng cách, kích thước) nếu danh sách không ghi. Muốn nói số liệu thì khuyên khách xem trang sản phẩm hoặc datasheet.
+• Cuối câu hỏi nhẹ khách định dùng cho dự án gì để mình tư vấn thêm.
+• product_codes luôn là [] vì thẻ sản phẩm đã hiện ở trên rồi.
 ${jsonFormat}`
   }
 
@@ -293,9 +376,9 @@ ${jsonFormat}`
 • Khách hỏi bạn là ai hoặc giúp được gì: trả lời ngắn, tự nhiên rằng bạn hỗ trợ tìm và chọn linh kiện, xem giá, và giải đáp về đơn hàng, bảo hành, đổi trả, giao hàng. Rồi hỏi khách đang làm dự án gì.
 • Khách hỏi lại số liệu, giá hay thông tin bạn vừa đưa có chính xác không: nói thật là giá và tồn kho lấy từ hệ thống cửa hàng nhưng có thể thay đổi, nên mở trang sản phẩm xem lại trước khi đặt; thông số kỹ thuật nên đối chiếu thêm ở mô tả hoặc datasheet. Không khẳng định tuyệt đối là đúng 100%.
 • Khách hỏi tiếp về câu trả lời trước nhưng bạn không đủ thông tin để trả lời: nói thẳng là chưa chắc, rồi hỏi khách muốn hỏi sản phẩm nào.
-• Chuyện xã giao nhỏ: đáp tự nhiên, ngắn, rồi hỏi khách cần gì.
+• Chuyện xã giao nhỏ (hỏi thăm, khen, than mệt, kể chuyện dự án): đáp tự nhiên và có chút duyên, 1-2 câu, rồi hỏi khách cần gì hoặc dự án đang tới đâu.
 • Câu hỏi về cửa hàng, đơn hàng, thanh toán, giao nhận, bảo hành, đổi trả, linh kiện: trả lời dựa trên thông tin cửa hàng ở trên. Nếu không có thông tin thì nói thẳng là mình chưa có, tuyệt đối không tự đoán.
-• Câu hoàn toàn ngoài lề (thời tiết, bài tập, chính trị...): từ chối nhẹ nhàng trong 1 câu rồi hướng lại việc của cửa hàng.
+• Câu ngoài lề hẳn (thời tiết, bài tập, chính trị, chuyện đời...): đáp một câu vui vẻ, nhẹ nhàng cho khách thấy mình có nghe (không lên lớp, không từ chối cứng nhắc), nói thẳng là chuyên môn của mình nằm ở linh kiện điện tử nên không rành mảng đó, rồi kéo lại chuyện cửa hàng bằng một câu hỏi. Không bịa thông tin về chủ đề ngoài lề.
 • product_codes luôn là [].
 ${jsonFormat}`
   }
@@ -325,6 +408,7 @@ CÁCH TRẢ LỜI:
 • Khách nói quá chung, chưa rõ nhu cầu: hỏi lại 1 câu về mục đích hoặc ngân sách, product_codes là [].
 • Không có hàng phù hợp: nói thẳng, gợi ý lựa chọn gần nhất nếu có trong danh sách, hoặc hỏi thêm, product_codes là [].
 • Được nhắc tên và giá sản phẩm trong "reply", nhưng phải lấy đúng từ danh sách, tuyệt đối không bịa tên, giá hay thông số.
+• Nếu khách đang làm dự án cụ thể (xe điều khiển, nhà thông minh, trạm thời tiết...), có thể nhắc kèm một linh kiện hay lưu ý hay bị quên, nhưng chỉ gợi ý mã sản phẩm nằm trong danh sách.
 • Độ dài 1-4 câu tùy nội dung.
 ${jsonFormat}`
 }
@@ -366,15 +450,79 @@ function filterByPrice(products, priceInfo) {
   })
 }
 
+// ─── Tìm lại sản phẩm đang được nhắc tới trong hội thoại ─────────
+// Dùng khi khách nói "sản phẩm này", "cái này", "nó"...
+async function loadContextProducts(history = []) {
+  const recent = history.slice(-4)
+  const selectFields = '_id ten_san_pham ma_san_pham gia_ban gia_goc mo_ta danh_muc_id so_luong_ton hinh_anh'
+
+  // 1. Nếu frontend gửi kèm products trong history thì dùng luôn (chính xác nhất)
+  const codes = []
+  for (const turn of [...recent].reverse()) {
+    if (!Array.isArray(turn.products)) continue
+    for (const p of turn.products) {
+      if (p?.ma_san_pham && !codes.includes(p.ma_san_pham)) codes.push(p.ma_san_pham)
+    }
+    if (codes.length) break
+  }
+  if (codes.length) {
+    return SanPham.find({ ma_san_pham: { $in: codes.slice(0, 3) }, trang_thai: true })
+      .populate('danh_muc_id', 'ten_danh_muc')
+      .select(selectFields)
+  }
+
+  // 2. Không có thì đoán theo tên/mã sản phẩm được nhắc trong 2 lượt gần nhất
+  const text = recent.slice(-2).map((turn) => turn.text || '').join(' ')
+  const keywords = [...new Set(extractKeywords(text))].slice(0, 8)
+  if (!keywords.length) return []
+
+  const baseFilter = { trang_thai: true }
+  try {
+    const textResults = await SanPham.find({ ...baseFilter, $text: { $search: keywords.join(' ') } })
+      .populate('danh_muc_id', 'ten_danh_muc')
+      .select(selectFields)
+      .sort({ score: { $meta: 'textScore' } })
+      .limit(2)
+    if (textResults.length > 0) return textResults
+  } catch (_) { /* text index có thể chưa được tạo */ }
+
+  const patterns = keywords.slice(0, 5).map((w) => new RegExp(w, 'i'))
+  return SanPham.find({
+    ...baseFilter,
+    $or: [
+      { ten_san_pham: { $in: patterns } },
+      { ma_san_pham: { $in: patterns } },
+    ],
+  })
+    .populate('danh_muc_id', 'ten_danh_muc')
+    .select(selectFields)
+    .limit(2)
+}
+
+// Trả lời công dụng sản phẩm từ mô tả trong DB khi không gọi được AI
+function describeProductWithoutAI(products) {
+  const p = products[0]
+  if (!p) return 'Bạn đang hỏi về món nào vậy? Nói tên hoặc mã sản phẩm giúp mình nhé, mình xem liền.'
+  const desc = p.mo_ta?.trim()
+  if (desc) {
+    return `**${p.ten_san_pham}**: ${desc}\n\nMuốn biết kỹ hơn về cách đấu nối hay thông số, bạn bấm "Xem" ở thẻ sản phẩm hoặc mở datasheet nhé.`
+  }
+  return `Mô tả chi tiết của ${p.ten_san_pham} mình chưa có sẵn. Bạn bấm "Xem" ở thẻ sản phẩm để đọc thông tin đầy đủ, hoặc kể mình nghe bạn định dùng cho dự án gì, mình tư vấn thêm nhé.`
+}
+
 // ─── Trả lời khi không dùng được AI (thiếu key hoặc Groq lỗi) ────
-async function replyWithoutAI(intent, message, priceInfo) {
+async function replyWithoutAI(intent, message, priceInfo, contextProducts = []) {
+  if (intent === 'product_followup') {
+    return { reply: describeProductWithoutAI(contextProducts), products: [] }
+  }
   if (intent === 'product_search' || intent === 'technical') {
     return searchProductsFallback(message, priceInfo)
   }
   return {
     reply: pick([
-      'Mình chưa trả lời được câu này, bạn nói rõ hơn giúp mình nhé. Mình hỗ trợ về linh kiện, đơn hàng và chính sách của TechParts.',
-      'Hơi khó hiểu một chút, bạn hỏi lại cụ thể hơn được không? Ví dụ bạn cần tìm linh kiện gì hay cần hỏi về đơn hàng.',
+      'Câu này làm mình đứng hình hơi lâu, bạn nói rõ hơn giúp mình nhé. Mình rành nhất vụ linh kiện, đơn hàng và chính sách của TechParts.',
+      'Mình nghe chưa ra ý bạn lắm, bạn hỏi lại cụ thể hơn được không? Ví dụ bạn cần tìm linh kiện gì hay muốn hỏi về đơn hàng.',
+      'Đoạn này mình chưa bắt sóng được, bạn nói lại kiểu khác thử xem. Hỏi về linh kiện, giá hay đơn hàng thì mình trả lời nhanh lắm.',
     ]),
     products: [],
   }
@@ -389,21 +537,21 @@ export async function chat({ message, history = [] }) {
   // Các intent trả lời nhanh: không cần query DB, không cần gọi AI
   if (intent === 'greeting') {
     return {
-      reply: pick([
-        'Chào bạn! Bạn đang tìm linh kiện gì để mình xem giúp nhé?',
-        'Hi bạn, TechParts nghe đây. Bạn cần mua gì hay cần hỏi gì không?',
-        'Chào bạn nha, hôm nay bạn định làm dự án gì vậy?',
-      ]),
+      reply: buildGreeting(),
       products: [],
     }
   }
   if (intent === 'thanks') {
+    const base = pick([
+      'Không có gì đâu bạn, cần gì cứ nhắn mình nhé!',
+      'Cảm ơn bạn đã ghé TechParts, chúc dự án chạy một phát ăn ngay, không cháy con nào nha.',
+      'Ok bạn, khi nào cần thêm linh kiện cứ nhắn mình. Làm mạch vui nhé!',
+      'Vui được giúp bạn! Có gì trục trặc lúc lắp ráp cứ quay lại hỏi mình.',
+    ])
+    // Khoảng một nửa số lần có thêm mẹo nhỏ tiễn khách
+    const tip = Math.random() < 0.5 ? ` ${pick(MAKER_TIPS)}` : ''
     return {
-      reply: pick([
-        'Không có gì đâu bạn, cần gì cứ nhắn mình nhé!',
-        'Cảm ơn bạn đã ghé TechParts, có gì thắc mắc cứ hỏi tiếp nha.',
-        'Ok bạn, khi nào cần thêm linh kiện cứ nhắn mình.',
-      ]),
+      reply: `${base}${tip}`,
       products: [],
     }
   }
@@ -411,8 +559,8 @@ export async function chat({ message, history = [] }) {
     return {
       reply: pick([
         'Mình giúp bạn chọn linh kiện cho dự án như Arduino, ESP32, cảm biến, module, xem giá và còn hàng hay không, ngoài ra giải đáp về đơn hàng, bảo hành, đổi trả. Bạn đang định làm gì để mình tư vấn nhé?',
-        'Bạn cần tìm linh kiện, hỏi giá, so sánh mấy loại board hay hỏi về đơn hàng, bảo hành đều được hết. Bạn đang làm dự án gì vậy?',
-        'Mình hỗ trợ tìm và chọn linh kiện điện tử, báo giá, kiểm tra còn hàng, và các thắc mắc về giao hàng, thanh toán, bảo hành. Bạn cứ kể nhu cầu, mình tư vấn cho.',
+        'Nói ngắn gọn thì mình là người chỉ đường trong rừng linh kiện: tìm đồ, báo giá, so sánh mấy loại board, hỏi về đơn hàng hay bảo hành đều được hết. Bạn đang làm dự án gì vậy?',
+        'Mình hỗ trợ tìm và chọn linh kiện điện tử, báo giá, kiểm tra còn hàng, và các thắc mắc về giao hàng, thanh toán, bảo hành. Bạn cứ kể nhu cầu, mình tư vấn cho, kể cả khi dự án mới chỉ là ý tưởng trong đầu.',
       ]),
       products: [],
     }
@@ -421,8 +569,8 @@ export async function chat({ message, history = [] }) {
   if (intent === 'data_accuracy') {
     return {
       reply: pick([
-        'Giá và số lượng tồn mình lấy trực tiếp từ kho của TechParts ngay lúc bạn hỏi nên khá sát thực tế. Muốn chắc chắn trước khi đặt, bạn bấm "Xem" để mở trang sản phẩm xem giá và tồn kho mới nhất nhé. Còn thông số kỹ thuật thì bạn nên đối chiếu thêm trên trang sản phẩm hoặc datasheet.',
-        'Giá, khuyến mãi và số lượng còn hàng mình lấy thẳng từ hệ thống của cửa hàng. Nhưng giá có thể thay đổi, nên trước khi đặt bạn mở trang sản phẩm xem lại cho chắc nhé. Thông số kỹ thuật bạn cũng nên kiểm tra thêm ở mô tả sản phẩm hoặc datasheet.',
+        'Giá và số lượng tồn mình lấy trực tiếp từ kho của TechParts ngay lúc bạn hỏi nên khá sát thực tế. Muốn chắc chắn trước khi đặt, bạn bấm "Xem" để mở trang sản phẩm xem giá và tồn kho mới nhất nhé. Còn thông số kỹ thuật thì bạn nên đối chiếu thêm trên trang sản phẩm hoặc datasheet, cẩn thận một chút vẫn hơn.',
+        'Giá, khuyến mãi và số lượng còn hàng mình lấy thẳng từ hệ thống của cửa hàng. Nhưng giá có thể thay đổi, nên trước khi đặt bạn mở trang sản phẩm xem lại cho chắc nhé. Thông số kỹ thuật bạn cũng nên kiểm tra thêm ở mô tả sản phẩm hoặc datasheet, dân làm mạch có thói quen này là tốt lắm.',
       ]),
       products: [],
     }
@@ -437,9 +585,29 @@ export async function chat({ message, history = [] }) {
       .sort({ gia_ban: isLow ? 1 : -1 })
       .limit(limit)
     const products = await query
+
+    const replies = {
+      cheapest_product: [
+        'Món rẻ nhất đang còn hàng đây. Giá này thì lỡ cháy chip cũng đỡ xót, ai làm mạch cũng có giai đoạn đó mà:',
+        'Sản phẩm có giá thấp nhất hiện còn hàng nè, túi tiền sinh viên cũng yên tâm:',
+      ],
+      most_expensive_product: [
+        'Món "chịu chơi" nhất của cửa hàng, giá cao nhất hiện còn hàng đây:',
+        'Sản phẩm có giá cao nhất hiện còn hàng nè, đầu tư nghiêm túc cho dự án luôn:',
+      ],
+      low_priced_products: [
+        'Mấy món giá mềm hiện còn hàng, thử nghiệm thoải mái không lo xót ví:',
+        'Một số sản phẩm giá thấp đang còn hàng, hợp để mày mò thử nghiệm:',
+      ],
+      high_priced_products: [
+        'Mấy món giá cao hiện còn hàng, thường là loại dành cho dự án nghiêm túc:',
+        'Một số sản phẩm giá cao đang còn hàng, bạn xem thử nhé:',
+      ],
+    }
+
     return products.length
-      ? { reply: intent === 'cheapest_product' ? 'Sản phẩm có giá thấp nhất hiện còn hàng là:' : intent === 'most_expensive_product' ? 'Sản phẩm có giá cao nhất hiện còn hàng là:' : isLow ? 'Một số sản phẩm có giá thấp hiện còn hàng:' : 'Một số sản phẩm có giá cao hiện còn hàng:', products }
-      : { reply: 'Hiện cửa hàng chưa có sản phẩm còn hàng để so sánh giá.', products: [] }
+      ? { reply: pick(replies[intent]), products }
+      : { reply: 'Hiện cửa hàng chưa có sản phẩm còn hàng để so sánh giá, kho đang trống hơi buồn thật.', products: [] }
   }
 
   if (intent === 'best_selling_products') {
@@ -447,7 +615,7 @@ export async function chat({ message, history = [] }) {
     const limit = requestedCount ? Math.min(requestedCount, 5) : /(?:nhat|nhieu nhat)/.test(normalizeText(message)) ? 1 : MAX_PRODUCTS_RETURNED
     const ranking = await getSanPhamBanChay(limit)
     if (!ranking.length) {
-      return { reply: 'Hiện chưa có dữ liệu đơn hàng để xác định sản phẩm bán chạy.', products: [] }
+      return { reply: 'Hiện chưa có dữ liệu đơn hàng để xác định sản phẩm bán chạy, chắc cửa hàng chờ bạn làm khách hàng đầu tiên rồi.', products: [] }
     }
 
     const rankedProducts = await SanPham.find({
@@ -465,14 +633,29 @@ export async function chat({ message, history = [] }) {
     if (!products.length) return { reply: 'Chưa tìm thấy sản phẩm đang kinh doanh trong dữ liệu bán hàng.', products: [] }
 
     const reply = products.length === 1
-      ? `Sản phẩm bán chạy nhất hiện nay là **${products[0].ten_san_pham}**, đã bán ${products[0].da_ban} sản phẩm.`
-      : `Đây là ${products.length} sản phẩm bán chạy nhất theo số lượng trong đơn hàng:`
+      ? `Món được săn nhiều nhất hiện nay là **${products[0].ten_san_pham}**, đã bán ${products[0].da_ban} sản phẩm. Nhiều người chọn thì chắc cũng có lý do của nó.`
+      : `Đây là ${products.length} sản phẩm bán chạy nhất theo số lượng trong đơn hàng, dân làm mạch đang chuộng mấy em này:`
     return { reply, products }
   }
 
   // Load sản phẩm thông minh
-  const { products: relevantProducts, priceInfo } = await loadRelevantProducts(message, history)
-  const productList = formatProductList(relevantProducts)
+  let relevantProducts
+  let priceInfo = null
+  if (intent === 'product_followup') {
+    // "sản phẩm này", "cái này": lấy lại món đang được nhắc từ hội thoại
+    relevantProducts = await loadContextProducts(history)
+    if (!relevantProducts.length) {
+      return {
+        reply: 'Bạn đang hỏi về món nào vậy? Nói tên hoặc mã sản phẩm giúp mình nhé, mình xem liền.',
+        products: [],
+      }
+    }
+  } else {
+    const loaded = await loadRelevantProducts(message, history)
+    relevantProducts = loaded.products
+    priceInfo = loaded.priceInfo
+  }
+  const productList = formatProductList(relevantProducts, intent === 'product_followup' ? 400 : 60)
   const systemPrompt = buildSystemPrompt(intent, productList, priceInfo)
 
   // Xây dựng messages với history giới hạn
@@ -491,7 +674,7 @@ export async function chat({ message, history = [] }) {
   // Thiếu API key: vẫn trả lời được bằng tìm kiếm cục bộ thay vì báo lỗi 500
   if (!process.env.GROQ_API_KEY) {
     console.error('GROQ_API_KEY is not set!')
-    return replyWithoutAI(intent, message, priceInfo)
+    return replyWithoutAI(intent, message, priceInfo, relevantProducts)
   }
 
   // Gọi Groq AI
@@ -499,13 +682,13 @@ export async function chat({ message, history = [] }) {
   try {
     rawContent = await chatWithGroq({
       messages,
-      temperature: 0.7,
+      temperature: 0.8, // nhích lên một chút để câu chữ có duyên, đỡ khô
       max_tokens: 800,
       json: true,
     })
   } catch (err) {
     console.warn('Groq AI error, falling back to local search:', err.message)
-    return replyWithoutAI(intent, message, priceInfo)
+    return replyWithoutAI(intent, message, priceInfo, relevantProducts)
   }
 
   // Parse JSON response
@@ -515,12 +698,12 @@ export async function chat({ message, history = [] }) {
       reply:
         typeof rawContent === 'string' && rawContent.length < 500
           ? rawContent
-          : 'Mình chưa trả lời được lúc này, bạn thử hỏi lại nhé!',
+          : 'Mình đang hơi lag một chút, bạn thử hỏi lại giúp mình nhé!',
       products: [],
     }
   }
 
-  let reply = parsed.reply || 'Mình chưa trả lời được lúc này, bạn thử hỏi lại nhé!'
+  let reply = parsed.reply || 'Mình đang hơi lag một chút, bạn thử hỏi lại giúp mình nhé!'
   let products = []
 
   // Lấy sản phẩm theo mã AI gợi ý
@@ -542,7 +725,7 @@ export async function chat({ message, history = [] }) {
     if (priceInfo) {
       const filtered = filterByPrice(products, priceInfo)
       if (filtered.length === 0 && priceInfo.type === 'exact') {
-        reply = `Mình chưa có sản phẩm nào sát mức giá ${priceInfo.value.toLocaleString('vi-VN')}đ. Bạn thử điều chỉnh ngân sách hoặc nói rõ hơn về linh kiện cần tìm nhé!`
+        reply = `Mình lục kho rồi mà chưa có món nào sát mức giá ${priceInfo.value.toLocaleString('vi-VN')}đ. Bạn thử nới ngân sách một chút hoặc nói rõ hơn về linh kiện cần tìm nhé, biết đâu có món thay thế ngon hơn!`
         products = []
       } else if (filtered.length > 0) {
         products = filtered
@@ -611,13 +794,19 @@ async function searchProductsFallback(message, priceInfo = null) {
     matched.sort((a, b) => Math.abs(a.gia_ban - priceInfo.value) - Math.abs(b.gia_ban - priceInfo.value))
   }
 
+  // Nêu tên sản phẩm trong câu trả lời để lượt sau khách hỏi "sản phẩm này..." thì bot biết đang nói món nào
+  const topNames = matched.slice(0, 2).map((p) => `${p.ten_san_pham} (${p.ma_san_pham})`).join(' và ')
   const reply =
     matched.length > 0
       ? pick([
-        'Mình tìm được vài sản phẩm có thể hợp với bạn đây:',
-        'Bạn xem thử mấy sản phẩm này nhé:',
+        `Mình lục kho thì thấy ${topNames} có thể hợp với bạn đây:`,
+        `Bạn xem thử ${topNames} nhé, biết đâu trúng ý:`,
+        `Có ${topNames} khá hợp với yêu cầu của bạn nè:`,
       ])
-      : 'Mình chưa thấy sản phẩm nào khớp lắm. Bạn mô tả rõ hơn giúp mình nhé, ví dụ loại linh kiện hoặc ngân sách?'
+      : pick([
+        'Mình lục kho mà chưa thấy món nào khớp lắm. Bạn mô tả rõ hơn giúp mình nhé, ví dụ loại linh kiện hoặc ngân sách, nhiều khi chỉ lệch một chữ là tìm không ra.',
+        'Chưa thấy món nào đúng ý bạn trong kho. Bạn nói thêm loại linh kiện hoặc mức giá mong muốn, mình tìm lại cho kỹ hơn nha.',
+      ])
 
   return { reply, products: matched.slice(0, MAX_PRODUCTS_RETURNED) }
 }
