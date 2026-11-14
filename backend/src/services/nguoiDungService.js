@@ -39,28 +39,19 @@ export async function dangKy(body) {
   }
 }
 
-export async function quenMatKhau(email) {
-  if (!email) throw new AppError('Vui lòng nhập email.', 400)
+const GENERIC_MESSAGE = 'Nếu email tồn tại, bạn sẽ nhận được hướng dẫn qua email.'
 
-  const user = await NguoiDung.findOne({ email: email.toLowerCase() })
-  const message = 'Nếu email tồn tại, bạn sẽ nhận được hướng dẫn qua email.'
-  if (!user) return { message }
 
-  const token = crypto.randomBytes(32).toString('hex')
-  user.reset_token = token
-  user.reset_token_expiry = new Date(Date.now() + 15 * 60 * 1000)
-  await user.save()
-
-  await sendPasswordResetEmail({ email: user.email, ho_ten: user.ho_ten, resetToken: token })
-  return { message }
-}
 
 export async function datLaiMatKhau({ token, mat_khau_moi }) {
   if (!token || !mat_khau_moi) throw new AppError('Thông tin không hợp lệ.', 400)
   if (mat_khau_moi.length < 6) throw new AppError('Mật khẩu phải có ít nhất 6 ký tự.', 400)
 
+  // Hash token thô nhận từ email trước khi so sánh với DB (DB lưu hash)
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex')
+
   const user = await NguoiDung.findOne({
-    reset_token: token,
+    reset_token: tokenHash,
     reset_token_expiry: { $gt: new Date() },
   })
   if (!user) throw new AppError('Link đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.', 400)
@@ -123,4 +114,25 @@ export async function remove(id, currentUser) {
   const deleted = await NguoiDung.findByIdAndDelete(id)
   if (!deleted) throw new AppError('Không tìm thấy người dùng', 404)
   return { message: 'Đã xóa người dùng' }
+}
+export async function quenMatKhau(email) {
+  if (typeof email !== 'string' || !email.trim()) {
+    throw new AppError('Vui lòng nhập email.', 400)
+  }
+  const user = await NguoiDung.findOne({ email: email.trim().toLowerCase() })
+  if (!user) return { message: GENERIC_MESSAGE }
+  const token = crypto.randomBytes(32).toString('hex')
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex')
+  await NguoiDung.updateOne(
+    { _id: user._id },
+    {
+      reset_token: tokenHash,
+      reset_token_expiry: new Date(Date.now() + 15 * 60 * 1000),
+    },
+  )
+  // Không await: tránh phản hồi chậm hơn khi email tồn tại, và lỗi gửi mail không làm hỏng request
+  sendPasswordResetEmail({ email: user.email, ho_ten: user.ho_ten, resetToken: token })
+    .catch((err) => console.error('Gửi email đặt lại mật khẩu thất bại:', err.message))
+
+  return { message: GENERIC_MESSAGE }
 }
