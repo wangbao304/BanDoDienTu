@@ -189,6 +189,11 @@ function detectIntent(message, history = []) {
   if (m.length <= 30 && hasWord(m, ['xin chao', 'chao+', 'he+l+o+', 'hel+o+', 'hi+', 'hey+', 'alo+', 'a lo', 'bat dau'])) return 'greeting'
   if (hasWord(m, ['cam on', 'thanks?', 'thank you', 'tam biet', 'bye', 'ok roi', 'khong can'])) return 'thanks'
 
+  // Khách bảo shop chọn giúp: "lấy đại 1 cái", "sản phẩm bất kì", "cái nào cũng được", "tùy shop"
+  // Bỏ qua nếu đã nhắc tên linh kiện cụ thể (ví dụ "có cảm biến nào bất kì không")
+  const wantsAnything = /(?:lay|chon|goi y|boc|cho|mua)\s+(?:dai|bua)\b|\bdai dai\b|bat (?:ki|ky|cu)\b|\bngau nhien\b|(?:cai|mon|gi|nao|san pham)\s+(?:nao\s+)?cung\s+(?:duoc|ok)\b|tuy (?:shop|ban|em)\b/.test(m)
+  if (wantsAnything && !hasWord(m, STRONG_PRODUCT_TERMS)) return 'random_product'
+
   // Hỏi tiếp về sản phẩm vừa nhắc: "sản phẩm này dùng để làm gì?", "cái này cấp nguồn bao nhiêu?"
   const refersToPrevious = /\b(?:san pham|cai|con|em|mon|linh kien|module|cam bien|mach)\s+(?:nay|do|kia|vua roi)\b/.test(m)
     || /\b(?:no|cai nay|cai do)\b/.test(m)
@@ -626,7 +631,7 @@ function replyOffTopic(message) {
 
   return pick([
     'Chuyện này mình không rành thiệt, chuyên môn của mình chỉ nằm ở linh kiện điện tử thôi. Bạn có đang làm dự án nào cần tư vấn không?',
-    'Mảng đó mình chịu, không dám nói bừa. Còn linh kiện, giá hay đơn hàng thì hỏi mình thoải mái nhé.',
+    'Mảng đó mình không rành nên không dám nói bừa. Còn linh kiện, giá hay đơn hàng thì hỏi mình thoải mái nhé.',
     'Cái này nằm ngoài chuyên môn của mình rồi bạn ơi. Mình rành nhất là Arduino, ESP32, cảm biến với mấy món linh kiện, bạn cần tìm gì không?',
   ])
 }
@@ -722,6 +727,33 @@ export async function chat({ message, history = [] }) {
         'Mình hỗ trợ tìm và chọn linh kiện điện tử, báo giá, kiểm tra còn hàng, và các thắc mắc về giao hàng, thanh toán, bảo hành. Bạn cứ kể nhu cầu, mình tư vấn cho, kể cả khi dự án mới chỉ là ý tưởng trong đầu.',
       ]),
       products: [],
+    }
+  }
+
+  // Khách bảo shop chọn đại: bốc ngẫu nhiên vài món còn hàng (có tôn trọng mức giá nếu khách nói)
+  if (intent === 'random_product') {
+    const priceFilter = buildPriceFilter(extractPriceInfo(message))
+    const sampled = await SanPham.aggregate([
+      { $match: { trang_thai: true, so_luong_ton: { $gt: 0 }, ...(priceFilter || {}) } },
+      { $sample: { size: 3 } },
+      { $project: { _id: 1 } },
+    ])
+    if (!sampled.length) {
+      return {
+        reply: 'Mình định bốc đại cho bạn mà kho đang trống, chưa có món nào còn hàng để chọn. Bạn ghé lại sau nhé!',
+        products: [],
+      }
+    }
+    const products = await SanPham.find({ _id: { $in: sampled.map((item) => item._id) } })
+      .populate('danh_muc_id', 'ten_danh_muc')
+      .select('_id ten_san_pham ma_san_pham gia_ban gia_goc hinh_anh so_luong_ton danh_muc_id')
+    return {
+      reply: pick([
+        'Bạn đã bảo đại thì mình bốc đại cho. Mấy món này đang còn hàng, xem thử có em nào hợp dự án không:',
+        'Chiều ý bạn, mình rút đại vài món trong kho nè. Món nào ưng thì bấm "Xem", còn không thì kể mình nghe bạn định làm gì, mình chọn kỹ hơn:',
+        'Ok, giao cho mình chọn. Đây là vài món đang còn hàng, biết đâu lại trúng ý bạn:',
+      ]),
+      products,
     }
   }
 
