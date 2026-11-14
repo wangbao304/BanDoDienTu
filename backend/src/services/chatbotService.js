@@ -89,6 +89,18 @@ const PRODUCT_TERM_LIST = [
 ]
 const hasProductTerm = (text) => hasWord(normalizeText(text), PRODUCT_TERM_LIST)
 
+// Từ khóa "chắc chắn" là linh kiện: đi thẳng tìm sản phẩm, không cần hỏi AI
+const STRONG_PRODUCT_TERMS = [
+  'arduino', 'esp\\d*', 'raspberry', 'rasp', 'stm\\d*', 'sensor', 'cam bien', 'module',
+  'linh kien', 'relay', 'servo', 'motor', 'oled', 'lcd', 'transistor', 'mosfet', 'jumper',
+  'breadboard', 'buzzer', 'dien tro', 'tu dien', 'bien tro', 'lora', 'rfid', 'pir',
+  'dht\\d*', 'mpu\\d*', 'l298n?', 'hc-?sr\\d*', 'ultrasonic', 'sieu am',
+]
+// Từ khóa "mơ hồ": cũng có thể là chuyện đời thường (pin điện thoại, đau tim mạch, nguồn gốc...)
+const WEAK_PRODUCT_TERMS = [
+  'mach', 'led', 'pin', 'nguon', 'camera', 'gps', 'wifi', 'bluetooth', 'dong co', 'nut nhan',
+]
+
 // Chỉ giữ sản phẩm thực sự khớp với từ khóa khách nói (ít nhất một nửa số từ khóa),
 // tránh trả về sản phẩm chỉ vì trùng một từ vu vơ trong mô tả
 function rankByRelevance(products, keywords) {
@@ -172,7 +184,9 @@ function detectIntent(message, history = []) {
     && /(?:gia|san pham|linh kien|cao nhat|dat nhat|thap nhat|re nhat)/.test(recentContext)
   if (isPriceFollowUp && /(?:thap nhat|re nhat|re hon|gia thap)/.test(m)) return 'cheapest_product'
   if (isPriceFollowUp && /(?:cao nhat|dat nhat|dat hon|gia cao)/.test(m)) return 'most_expensive_product'
-  if (/(?:^|\b)(?:xin chao|hello|hi|chao|hey|alo|bat dau)(?:\b|$)/.test(m)) return 'greeting'
+  // Chào hỏi: chấp nhận gõ lệch (helo, hii, heyy, aloo...) nhưng chỉ khi tin nhắn ngắn,
+  // để "chào shop, cho mình hỏi esp32" không bị nuốt mất câu hỏi
+  if (m.length <= 30 && hasWord(m, ['xin chao', 'chao+', 'he+l+o+', 'hel+o+', 'hi+', 'hey+', 'alo+', 'a lo', 'bat dau'])) return 'greeting'
   if (hasWord(m, ['cam on', 'thanks?', 'thank you', 'tam biet', 'bye', 'ok roi', 'khong can'])) return 'thanks'
 
   // Hỏi tiếp về sản phẩm vừa nhắc: "sản phẩm này dùng để làm gì?", "cái này cấp nguồn bao nhiêu?"
@@ -214,7 +228,9 @@ function detectIntent(message, history = []) {
 
   // "mua" và "mưa" giống nhau khi bỏ dấu, nên kiểm tra động từ mua/tìm trên chữ gốc còn dấu
   const buyVerb = /(?<![\p{L}\d])(?:mua|tìm|tim|đặt hàng|dat hang)(?![\p{L}\d])/u.test(message.toLowerCase())
-  if (buyVerb || hasWord(m, ['san pham', ...PRODUCT_TERM_LIST])) return 'product_search'
+  if (hasWord(m, ['san pham', ...STRONG_PRODUCT_TERMS])) return 'product_search'
+  // Chỉ có động từ mua/tìm hoặc từ khóa mơ hồ: chưa chắc là chuyện của shop, để AI phân loại (xem resolveAmbiguousIntent)
+  if (buyVerb || hasWord(m, WEAK_PRODUCT_TERMS)) return 'shop_maybe'
   return 'general'
 }
 
@@ -600,6 +616,14 @@ function replyOffTopic(message) {
     ])
   }
 
+  // Tin nhắn quá ngắn / gõ lệch: hỏi lại nhẹ nhàng, đừng nói "không rành"
+  if (m.replace(/\s/g, '').length <= 5) {
+    return pick([
+      'Mình chưa hiểu bạn nhắn gì, bạn nói lại giúp mình nhé. Bạn đang cần tìm linh kiện gì không?',
+      'Hơi ngắn quá nên mình chưa bắt được ý bạn. Bạn muốn hỏi về linh kiện, giá hay đơn hàng vậy?',
+    ])
+  }
+
   return pick([
     'Chuyện này mình không rành thiệt, chuyên môn của mình chỉ nằm ở linh kiện điện tử thôi. Bạn có đang làm dự án nào cần tư vấn không?',
     'Mảng đó mình chịu, không dám nói bừa. Còn linh kiện, giá hay đơn hàng thì hỏi mình thoải mái nhé.',
@@ -628,11 +652,46 @@ async function replyWithoutAI(intent, message, priceInfo, contextProducts = []) 
   }
 }
 
+// ─── Nhờ AI phân loại câu mơ hồ: chuyện của shop hay ngoài lề ────
+// Trả về 'product_search' hoặc 'general'. Lỗi/thiếu key thì giữ cách cũ (product_search).
+async function resolveAmbiguousIntent(message, history = []) {
+  if (!process.env.GROQ_API_KEY) return 'product_search'
+
+  const lastBot = [...history].reverse().find((t) => t.role !== 'user' && t.text)
+  const context = lastBot ? `Tin nhắn trước của cửa hàng: "${lastBot.text.slice(0, 200)}"\n` : ''
+
+  try {
+    const raw = await chatWithGroq({
+      messages: [
+        {
+          role: 'system',
+          content: `Bạn phân loại tin nhắn khách gửi cho cửa hàng linh kiện điện tử TechParts (Arduino, ESP32, Raspberry Pi, cảm biến, module, robotics).
+Trả về JSON đúng dạng {"label":"shop"} hoặc {"label":"offtopic"}.
+- "shop": khách muốn mua/tìm/hỏi giá/hỏi công dụng linh kiện điện tử, hỏi về dự án điện tử, hoặc đang nối tiếp câu chuyện mua hàng ở tin nhắn trước.
+- "offtopic": mọi thứ khác không liên quan linh kiện điện tử, ví dụ mua nhà, tìm việc, pin điện thoại, sức khỏe, học tập, chuyện đời, hỏi bâng quơ.
+Chỉ trả về JSON, không giải thích.`,
+        },
+        { role: 'user', content: `${context}Tin nhắn khách: "${message.slice(0, 300)}"` },
+      ],
+      temperature: 0,
+      max_tokens: 20,
+      json: true,
+    })
+    const label = safeParseJSON(raw)?.label
+    if (label === 'offtopic') return 'general'
+    return 'product_search'
+  } catch (err) {
+    console.warn('Intent classifier error, defaulting to product_search:', err.message)
+    return 'product_search'
+  }
+}
+
 // ─── Hàm chat chính ──────────────────────────────────────────────
 export async function chat({ message, history = [] }) {
   if (!message?.trim()) throw new AppError('Thiếu nội dung tin nhắn', 400)
 
-  const intent = detectIntent(message, history)
+  let intent = detectIntent(message, history)
+  if (intent === 'shop_maybe') intent = await resolveAmbiguousIntent(message, history)
 
   // Các intent trả lời nhanh: không cần query DB, không cần gọi AI
   if (intent === 'greeting') {
@@ -750,6 +809,9 @@ export async function chat({ message, history = [] }) {
         products: [],
       }
     }
+  } else if (intent === 'general') {
+    // Câu ngoài lề/xã giao: không cần lục kho, khỏi đưa sản phẩm vào prompt
+    relevantProducts = []
   } else {
     const loaded = await loadRelevantProducts(message, history)
     relevantProducts = loaded.products
