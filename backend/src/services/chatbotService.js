@@ -74,6 +74,39 @@ function normalizeText(text = '') {
     .replace(/đ/g, 'd')
 }
 
+// ─── Nhận diện từ khóa theo ranh giới từ (tránh khớp nhầm chữ nằm trong từ khác) ───
+// Dùng trên chuỗi đã normalizeText (chữ thường, không dấu)
+const hasWord = (text, list) =>
+  new RegExp(`(?:^|[^a-z0-9])(?:${list.join('|')})(?![a-z0-9])`).test(text)
+
+// Từ khóa cho biết khách đang nói về linh kiện
+const PRODUCT_TERM_LIST = [
+  'arduino', 'esp\\d*', 'raspberry', 'rasp', 'stm\\d*', 'sensor', 'cam bien', 'module', 'mach',
+  'linh kien', 'relay', 'servo', 'motor', 'dong co', 'led', 'oled', 'lcd', 'pin', 'nguon',
+  'dien tro', 'tu dien', 'transistor', 'mosfet', 'jumper', 'breadboard', 'buzzer', 'nut nhan',
+  'bien tro', 'lora', 'rfid', 'gps', 'camera', 'pir', 'dht\\d*', 'mpu\\d*', 'l298n?',
+  'hc-?sr\\d*', 'ultrasonic', 'sieu am', 'wifi', 'bluetooth',
+]
+const hasProductTerm = (text) => hasWord(normalizeText(text), PRODUCT_TERM_LIST)
+
+// Chỉ giữ sản phẩm thực sự khớp với từ khóa khách nói (ít nhất một nửa số từ khóa),
+// tránh trả về sản phẩm chỉ vì trùng một từ vu vơ trong mô tả
+function rankByRelevance(products, keywords) {
+  const terms = [...new Set(keywords.map(normalizeText))].filter((w) => w.length >= 2)
+  if (!terms.length) return products
+  const need = Math.max(1, Math.ceil(terms.length / 2))
+  return products
+    .map((p) => {
+      const hay = normalizeText(
+        `${p.ten_san_pham} ${p.ma_san_pham} ${p.danh_muc_id?.ten_danh_muc || ''} ${p.mo_ta || ''}`,
+      )
+      return { p, hits: terms.filter((t) => hay.includes(t)).length }
+    })
+    .filter((x) => x.hits >= need)
+    .sort((a, b) => b.hits - a.hits)
+    .map((x) => x.p)
+}
+
 // ─── Trích xuất thông tin giá từ tiếng Việt ──────────────────────
 function extractPriceInfo(text) {
   const t = text.toLowerCase().replace(/\./g, '').replace(/,/g, '')
@@ -140,7 +173,7 @@ function detectIntent(message, history = []) {
   if (isPriceFollowUp && /(?:thap nhat|re nhat|re hon|gia thap)/.test(m)) return 'cheapest_product'
   if (isPriceFollowUp && /(?:cao nhat|dat nhat|dat hon|gia cao)/.test(m)) return 'most_expensive_product'
   if (/(?:^|\b)(?:xin chao|hello|hi|chao|hey|alo|bat dau)(?:\b|$)/.test(m)) return 'greeting'
-  if (/(?:cam on|thank|tam biet|bye|ok roi|khong can)/.test(m)) return 'thanks'
+  if (hasWord(m, ['cam on', 'thanks?', 'thank you', 'tam biet', 'bye', 'ok roi', 'khong can'])) return 'thanks'
 
   // Hỏi tiếp về sản phẩm vừa nhắc: "sản phẩm này dùng để làm gì?", "cái này cấp nguồn bao nhiêu?"
   const refersToPrevious = /\b(?:san pham|cai|con|em|mon|linh kien|module|cam bien|mach)\s+(?:nay|do|kia|vua roi)\b/.test(m)
@@ -161,8 +194,8 @@ function detectIntent(message, history = []) {
   if (/(?:chinh xac|dung khong|that khong|co chac|chac khong|tin duoc|so lieu|co dung)/.test(m)
     && !/(?:mua|tim|esp|arduino|sensor|cam bien|module|mach|gia bao nhieu)/.test(m)) return 'data_accuracy'
 
-  if (/(?:don hang|theo doi|track|van chuyen|giao hang|ship|order|kiem tra don)/.test(m)) return 'order_inquiry'
-  if (/(?:bao hanh|doi tra|hoan tien|chinh sach|quy dinh|dieu khoan|thanh toan)/.test(m)) return 'policy'
+  if (hasWord(m, ['don hang', 'theo doi', 'track', 'van chuyen', 'giao hang', 'ship', 'order', 'kiem tra don'])) return 'order_inquiry'
+  if (hasWord(m, ['bao hanh', 'doi tra', 'hoan tien', 'chinh sach', 'quy dinh', 'dieu khoan', 'thanh toan'])) return 'policy'
   if (/(?:ban chay|ban nhieu|mua nhieu|tieu thu nhieu|doanh so cao)/.test(m)) return 'best_selling_products'
   if (/(?:cao nhat|dat nhat|thap nhat|re nhat)/.test(m)
     && /(?:gia|san pham|linh kien|cai nao|loai nao)/.test(m)) {
@@ -173,10 +206,15 @@ function detectIntent(message, history = []) {
     && /\b(?:gia|san pham|linh kien|cai nao|loai nao)\b/.test(m)) {
     return /\b(?:gia thap|re)\b/.test(m) ? 'low_priced_products' : 'high_priced_products'
   }
-  if (/(?:duoi|toi da|khong qua|tren|hon|tu|tam|khoang)\s*\d+\s*k?\b/.test(m)) return 'product_search'
-  if (/(?:cai dat|huong dan|su dung|ket noi|loi|fix|sua|khong hoat dong|code|lap trinh)/.test(m)
-    && /(?:arduino|esp32|esp8266|raspberry|sensor|cam bien|module|mach|linh kien|dien tu)/.test(m)) return 'technical'
-  if (/(?:dat hang|mua|tim|san pham|linh kien|arduino|esp32|esp8266|raspberry|sensor|cam bien|module|mach)/.test(m)) return 'product_search'
+  // Nói về giá: phải có đơn vị tiền (k, đ, vnd...) hoặc số từ 4 chữ số, tránh nhầm "từ 5 giờ", "trên 3 người"
+  if (/(?:^|[^a-z0-9])(?:duoi|toi da|khong qua|tren|hon|tu|tam|khoang)\s*\d+\s*(?:k|d|vnd|nghin|ngan)(?![a-z0-9])/.test(m)
+    || /(?:^|[^a-z0-9])(?:duoi|toi da|khong qua|tren|hon|tu|tam|khoang)\s*\d{4,}/.test(m)) return 'product_search'
+  if (hasWord(m, ['cai dat', 'huong dan', 'su dung', 'ket noi', 'loi', 'fix', 'sua', 'khong hoat dong', 'code', 'lap trinh'])
+    && hasWord(m, [...PRODUCT_TERM_LIST, 'dien tu'])) return 'technical'
+
+  // "mua" và "mưa" giống nhau khi bỏ dấu, nên kiểm tra động từ mua/tìm trên chữ gốc còn dấu
+  const buyVerb = /(?<![\p{L}\d])(?:mua|tìm|tim|đặt hàng|dat hang)(?![\p{L}\d])/u.test(message.toLowerCase())
+  if (buyVerb || hasWord(m, ['san pham', ...PRODUCT_TERM_LIST])) return 'product_search'
   return 'general'
 }
 
@@ -191,6 +229,8 @@ function extractKeywords(message) {
     'hàng', 'hang', 'còn', 'con', 'kho', 'đang', 'dang', 'một', 'mot', 'cái', 'cai',
     'chiếc', 'bộ', 'bo', 'cục', 'cuc', 'hay', 'nên', 'nen', 'dùng', 'dung',
     'sản', 'san', 'phẩm', 'pham', 'dưới', 'duoi', 'trên', 'tren', 'tối', 'toi', 'đa', 'da', 'quá', 'qua', 'gi',
+    'hôm', 'hom', 'nay', 'thời', 'thoi', 'tiết', 'tiet', 'như', 'nhu', 'thế', 'the', 'bạn', 'biết', 'biet',
+    'hỏi', 'hoi', 'thể', 'giúp', 'giup', 'xin', 'chào', 'chao', 'ạ', 'nhé', 'nhe', 'nha', 'đi', 'di',
   ])
   return message
     .toLowerCase()
@@ -223,7 +263,8 @@ async function loadRelevantProducts(message, history = []) {
         .sort({ score: { $meta: 'textScore' } })
         .limit(MAX_PRODUCTS_IN_PROMPT)
 
-      if (textResults.length > 0) return { products: textResults.slice(0, 12), priceInfo }
+      const rankedText = rankByRelevance(textResults, searchTerms)
+      if (rankedText.length > 0) return { products: rankedText.slice(0, 12), priceInfo }
     } catch (_) { /* text index có thể chưa được tạo */ }
 
     // 2. Regex fallback
@@ -241,7 +282,8 @@ async function loadRelevantProducts(message, history = []) {
       .select(selectFields)
       .limit(MAX_PRODUCTS_IN_PROMPT)
 
-    if (regexResults.length > 0) return { products: regexResults.slice(0, 12), priceInfo }
+    const rankedRegex = rankByRelevance(regexResults, searchTerms)
+    if (rankedRegex.length > 0) return { products: rankedRegex.slice(0, 12), priceInfo }
   }
 
   // Nếu khách chỉ nêu ngân sách, lấy một nhóm nhỏ đúng khoảng giá.
@@ -745,7 +787,7 @@ export async function chat({ message, history = [] }) {
       json: true,
     })
   } catch (err) {
-    console.warn('Groq AI error, falling back to local search:', err.message)
+    console.warn('Groq AI error, falling back to local search:', err.message, err.status ?? '', err.response?.data ?? err.error ?? '')
     return replyWithoutAI(intent, message, priceInfo, relevantProducts)
   }
 
@@ -798,6 +840,7 @@ export async function chat({ message, history = [] }) {
 async function searchProductsFallback(message, priceInfo = null) {
   if (!priceInfo) priceInfo = extractPriceInfo(message)
   const keywords = extractKeywords(message)
+  const searchTermsFb = keywords.filter((word) => !/^\d+k?$/i.test(word) && !['k', 'vnd'].includes(word))
   const priceFilter = buildPriceFilter(priceInfo)
   const baseFilter = { trang_thai: true, so_luong_ton: { $gt: 0 } }
   const selectFields =
@@ -818,6 +861,7 @@ async function searchProductsFallback(message, priceInfo = null) {
         .sort({ score: { $meta: 'textScore' } })
         .limit(8)
     } catch (_) { }
+    matched = rankByRelevance(matched, searchTermsFb)
   }
 
   // 2. Regex fallback
@@ -837,8 +881,10 @@ async function searchProductsFallback(message, priceInfo = null) {
       .limit(8)
   }
 
+  matched = rankByRelevance(matched, searchTermsFb)
+
   // Chỉ dùng ngân sách để tìm hàng khi khách không nêu tên/category cụ thể.
-  const hasSearchTerms = keywords.some((word) => !/^\d+k?$/i.test(word) && !['k', 'vnd'].includes(word))
+  const hasSearchTerms = searchTermsFb.length > 0
   if (matched.length === 0 && priceInfo && !hasSearchTerms) {
     matched = await SanPham.find({ ...baseFilter, ...(priceFilter || {}) })
       .populate('danh_muc_id', 'ten_danh_muc')
@@ -850,6 +896,11 @@ async function searchProductsFallback(message, priceInfo = null) {
   // Sắp xếp gần target nhất nếu giá chính xác
   if (priceInfo?.type === 'exact' && matched.length > 0) {
     matched.sort((a, b) => Math.abs(a.gia_ban - priceInfo.value) - Math.abs(b.gia_ban - priceInfo.value))
+  }
+
+  // Không khớp món nào, không nói giá, cũng không nhắc tới linh kiện: đây là câu ngoài lề, đừng trả lời như đi tìm hàng
+  if (matched.length === 0 && !priceInfo && !hasProductTerm(message)) {
+    return { reply: replyOffTopic(message), products: [] }
   }
 
   // Nêu tên sản phẩm trong câu trả lời để lượt sau khách hỏi "sản phẩm này..." thì bot biết đang nói món nào
