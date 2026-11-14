@@ -29,7 +29,7 @@ export async function dangKy(body) {
   try {
     const user = new NguoiDung(body)
     const saved = await user.save()
-    sendWelcomeEmail({ email: saved.email, ho_ten: saved.ho_ten }).catch(() => {})
+    sendWelcomeEmail({ email: saved.email, ho_ten: saved.ho_ten }).catch(() => { })
     return { ...hideSensitive(saved), token: generateToken(saved._id) }
   } catch (err) {
     if (err.code === 11000) {
@@ -116,6 +116,7 @@ export async function remove(id, currentUser) {
   return { message: 'Đã xóa người dùng' }
 }
 export async function quenMatKhau(email) {
+  console.log('[quenMatKhau] được gọi với:', email)
   if (typeof email !== 'string' || !email.trim()) {
     throw new AppError('Vui lòng nhập email.', 400)
   }
