@@ -1,5 +1,5 @@
 import express from 'express'
-import { protect, protectSelf } from '../middleware/auth.js'
+import { protect, protectSelf, optionalAuth } from '../middleware/auth.js'
 import {
   dangNhap,
   dangKy,
@@ -16,7 +16,8 @@ import {
 const router = express.Router()
 
 router.post('/dang-nhap', dangNhap)
-router.post('/', dangKy)
+// optionalAuth: khách tự đăng ký → luôn là customer; admin tạo user → được chọn vai trò
+router.post('/', optionalAuth, dangKy)
 router.post('/quen-mat-khau', quenMatKhau)
 router.post('/dat-lai-mat-khau', datLaiMatKhau)
 

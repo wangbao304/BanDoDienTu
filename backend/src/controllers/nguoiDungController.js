@@ -7,7 +7,7 @@ export const dangNhap = asyncHandler(async (req, res) => {
 })
 
 export const dangKy = asyncHandler(async (req, res) => {
-  const data = await nguoiDungService.dangKy(req.body)
+  const data = await nguoiDungService.dangKy(req.body, req.user)
   res.status(201).json(data)
 })
 
@@ -48,4 +48,4 @@ export const getAll = asyncHandler(async (req, res) => {
 export const remove = asyncHandler(async (req, res) => {
   const data = await nguoiDungService.remove(req.params.id, req.user)
   res.json(data)
-})
+});

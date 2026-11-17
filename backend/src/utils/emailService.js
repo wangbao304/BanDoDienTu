@@ -17,9 +17,10 @@ function getTransporter() {
   return _transporter
 }
 
-const FROM = `"TechParts" <${process.env.EMAIL_USER}>`
+// Đọc env lúc gọi (không chốt giá trị lúc import)
+const getFrom = () => `"TechParts" <${process.env.EMAIL_USER}>`
 const BRAND_COLOR = '#2563eb'
-const SITE_URL = process.env.SITE_URL || 'http://localhost:3000'
+const getSiteUrl = () => process.env.SITE_URL || 'http://localhost:3000'
 
 // ── Layout chung ─────────────────────────────────────────────────────────────
 function layout(title, bodyHtml) {
@@ -48,7 +49,7 @@ function layout(title, bodyHtml) {
         <tr>
           <td style="background:#f9fafb;padding:20px 32px;border-top:1px solid #e5e7eb;">
             <p style="margin:0;color:#9ca3af;font-size:12px;text-align:center;">
-              © ${new Date().getFullYear()} TechParts · <a href="${SITE_URL}" style="color:${BRAND_COLOR};text-decoration:none;">Truy cập website</a>
+              © ${new Date().getFullYear()} TechParts · <a href="${getSiteUrl()}" style="color:${BRAND_COLOR};text-decoration:none;">Truy cập website</a>
               <br/>Email này được gửi tự động, vui lòng không trả lời.
             </p>
           </td>
@@ -63,15 +64,11 @@ function layout(title, bodyHtml) {
 // ── Hàm gửi email cốt lõi ────────────────────────────────────────────────────
 async function sendMail({ to, subject, html }) {
   if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-    console.warn('[Email] EMAIL_USER hoặc EMAIL_PASS chưa được cấu hình, bỏ qua gửi email.')
-    return
+    throw new Error('Thiếu EMAIL_USER hoặc EMAIL_PASS trong biến môi trường')
   }
-  try {
-    await getTransporter().sendMail({ from: FROM, to, subject, html })
-    console.log(`[Email] Đã gửi "${subject}" → ${to}`)
-  } catch (err) {
-    console.error(`[Email] Lỗi khi gửi tới ${to}:`, err.message)
-  }
+  // Không nuốt lỗi: để nơi gọi tự quyết định (await + try/catch hoặc .catch)
+  await getTransporter().sendMail({ from: getFrom(), to, subject, html })
+  console.log(`[Email] Đã gửi "${subject}" → ${to}`)
 }
 
 // ── 1. Email chào mừng đăng ký ───────────────────────────────────────────────
@@ -83,7 +80,7 @@ export async function sendWelcomeEmail({ email, ho_ten }) {
       Tài khoản của bạn đã được tạo thành công. Bạn có thể bắt đầu mua sắm hàng nghìn linh kiện điện tử chất lượng cao ngay bây giờ.
     </p>
     <div style="margin:24px 0;text-align:center;">
-      <a href="${SITE_URL}/san-pham" style="background:${BRAND_COLOR};color:#fff;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:bold;display:inline-block;">
+      <a href="${getSiteUrl()}/san-pham" style="background:${BRAND_COLOR};color:#fff;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:bold;display:inline-block;">
         Khám phá sản phẩm
       </a>
     </div>
@@ -152,7 +149,7 @@ export async function sendOrderConfirmationEmail({ email, ho_ten, donHang }) {
     </div>
 
     <div style="text-align:center;margin-top:24px;">
-      <a href="${SITE_URL}/tai-khoan?tab=donhang" style="background:${BRAND_COLOR};color:#fff;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:bold;display:inline-block;">
+      <a href="${getSiteUrl()}/tai-khoan?tab=donhang" style="background:${BRAND_COLOR};color:#fff;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:bold;display:inline-block;">
         Xem đơn hàng
       </a>
     </div>
@@ -188,7 +185,7 @@ export async function sendOrderStatusEmail({ email, ho_ten, ma_don_hang, trang_t
     </div>
 
     <div style="text-align:center;margin-top:24px;">
-      <a href="${SITE_URL}/tai-khoan?tab=donhang" style="background:${BRAND_COLOR};color:#fff;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:bold;display:inline-block;">
+      <a href="${getSiteUrl()}/tai-khoan?tab=donhang" style="background:${BRAND_COLOR};color:#fff;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:bold;display:inline-block;">
         Xem chi tiết đơn hàng
       </a>
     </div>
@@ -202,7 +199,7 @@ export async function sendOrderStatusEmail({ email, ho_ten, ma_don_hang, trang_t
 
 // ── 4. Email quên mật khẩu ───────────────────────────────────────────────────
 export async function sendPasswordResetEmail({ email, ho_ten, resetToken }) {
-  const resetUrl = `${SITE_URL}/dat-lai-mat-khau?token=${resetToken}`
+  const resetUrl = `${getSiteUrl()}/dat-lai-mat-khau?token=${resetToken}`
 
   const body = `
     <h2 style="color:#111827;margin:0 0 8px;">Đặt lại mật khẩu 🔐</h2>

@@ -1,5 +1,5 @@
-import dotenv from 'dotenv'
-dotenv.config()
+// Phải là import đầu tiên: nạp .env trước khi các module khác đọc process.env
+import 'dotenv/config'
 
 import express from 'express'
 import cors from 'cors'
@@ -85,4 +85,4 @@ if (process.env.NODE_ENV !== 'production') {
   app.listen(PORT, () => console.log(`Server running on port ${PORT}`))
 }
 
-export default app
+export default app;

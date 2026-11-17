@@ -10,6 +10,9 @@ const hideSensitive = (user) => {
   return result
 }
 
+const pick = (obj, keys) =>
+  Object.fromEntries(Object.entries(obj || {}).filter(([k]) => keys.includes(k)))
+
 export async function dangNhap({ email, mat_khau }) {
   if (!email || !mat_khau) {
     throw new AppError('Vui lòng nhập email và mật khẩu', 400)
@@ -25,9 +28,16 @@ export async function dangNhap({ email, mat_khau }) {
   return { ...hideSensitive(user), token: generateToken(user._id) }
 }
 
-export async function dangKy(body) {
+// currentUser: người đang gọi API (undefined nếu là khách tự đăng ký)
+export async function dangKy(body, currentUser) {
   try {
-    const user = new NguoiDung(body)
+    // Chỉ nhận các trường cho phép — chặn khách tự đặt vai_tro: 'admin'
+    const data = pick(body, ['ho_ten', 'email', 'mat_khau', 'so_dien_thoai', 'dia_chi'])
+    if (currentUser?.vai_tro === 'admin') {
+      Object.assign(data, pick(body, ['vai_tro', 'trang_thai']))
+    }
+
+    const user = new NguoiDung(data)
     const saved = await user.save()
     sendWelcomeEmail({ email: saved.email, ho_ten: saved.ho_ten }).catch(() => { })
     return { ...hideSensitive(saved), token: generateToken(saved._id) }
@@ -40,8 +50,6 @@ export async function dangKy(body) {
 }
 
 const GENERIC_MESSAGE = 'Nếu email tồn tại, bạn sẽ nhận được hướng dẫn qua email.'
-
-
 
 export async function datLaiMatKhau({ token, mat_khau_moi }) {
   if (!token || !mat_khau_moi) throw new AppError('Thông tin không hợp lệ.', 400)
@@ -70,12 +78,21 @@ export async function getById(id) {
   return user
 }
 
+// Trường người dùng được tự sửa / trường chỉ admin được sửa
+const SELF_FIELDS = ['ho_ten', 'so_dien_thoai', 'dia_chi']
+const ADMIN_FIELDS = ['email', 'vai_tro', 'trang_thai']
+
 export async function updateById(id, body, currentUser) {
-  const payload = { ...body }
-  if (payload.mat_khau) {
-    payload.mat_khau = await bcrypt.hash(payload.mat_khau, 10)
+  const isAdmin = currentUser.vai_tro === 'admin'
+  const payload = pick(body, isAdmin ? [...SELF_FIELDS, ...ADMIN_FIELDS] : SELF_FIELDS)
+
+  // Giữ cách đổi mật khẩu hiện tại của TaiKhoan.jsx / trang admin, nhưng có kiểm tra độ dài
+  if (body?.mat_khau) {
+    if (typeof body.mat_khau !== 'string' || body.mat_khau.length < 6) {
+      throw new AppError('Mật khẩu phải có ít nhất 6 ký tự.', 400)
+    }
+    payload.mat_khau = await bcrypt.hash(body.mat_khau, 10)
   }
-  if (currentUser.vai_tro !== 'admin') delete payload.vai_tro
 
   const updated = await NguoiDung.findByIdAndUpdate(id, payload, {
     new: true,
@@ -115,13 +132,14 @@ export async function remove(id, currentUser) {
   if (!deleted) throw new AppError('Không tìm thấy người dùng', 404)
   return { message: 'Đã xóa người dùng' }
 }
+
 export async function quenMatKhau(email) {
-  console.log('[quenMatKhau] được gọi với:', email)
   if (typeof email !== 'string' || !email.trim()) {
     throw new AppError('Vui lòng nhập email.', 400)
   }
   const user = await NguoiDung.findOne({ email: email.trim().toLowerCase() })
   if (!user) return { message: GENERIC_MESSAGE }
+
   const token = crypto.randomBytes(32).toString('hex')
   const tokenHash = crypto.createHash('sha256').update(token).digest('hex')
   await NguoiDung.updateOne(
@@ -131,9 +149,14 @@ export async function quenMatKhau(email) {
       reset_token_expiry: new Date(Date.now() + 15 * 60 * 1000),
     },
   )
-  // Không await: tránh phản hồi chậm hơn khi email tồn tại, và lỗi gửi mail không làm hỏng request
-  sendPasswordResetEmail({ email: user.email, ho_ten: user.ho_ten, resetToken: token })
-    .catch((err) => console.error('Gửi email đặt lại mật khẩu thất bại:', err.message))
+
+  // Phải await: trên Vercel (serverless) hàm bị dừng ngay sau khi trả response,
+  // nếu không chờ thì mail chưa kịp gửi. Lỗi gửi mail chỉ ghi log, không lộ cho client.
+  try {
+    await sendPasswordResetEmail({ email: user.email, ho_ten: user.ho_ten, resetToken: token })
+  } catch (err) {
+    console.error('Gửi email đặt lại mật khẩu thất bại:', err.message)
+  }
 
   return { message: GENERIC_MESSAGE }
 }
