@@ -1,34 +1,19 @@
 import { useEffect, useState, useCallback } from 'react'
 import {
  Search, Plus, Edit2, Trash2, Tag, RefreshCw,
- ChevronLeft, ChevronRight, X, Check, AlertTriangle,
+ X, Check, AlertTriangle,
  Percent, DollarSign, Calendar, Clock, Copy, CheckCheck,
  Gift, TrendingUp, XCircle
 } from 'lucide-react'
-import AdminSidebar from '../../components/admin/AdminSidebar'
-import AdminTopbar from '../../components/admin/AdminTopbar'
+import AdminLayout from '../../components/admin/AdminLayout'
+import Pagination from '../../components/admin/Pagination'
+import { useToast } from '../../components/admin/Toast'
 import { khuyenMaiAPI } from '../../services/api'
-
-/* ─── Dữ liệu mẫu ─── */
-const MOCK_KM = [
- { _id: 'k1', ten_khuyen_mai: 'Chào hè 2025', ma_khuyen_mai: 'CHAOHÈ25', loai_giam: 'phan_tram', gia_tri_giam: 20, gia_tri_toi_thieu: 500000, ngay_bat_dau: '2025-06-01', ngay_ket_thuc: '2025-06-30', trang_thai: true, createdAt: '2025-05-20' },
- { _id: 'k2', ten_khuyen_mai: 'Giảm 50k cho đơn đầu tiên', ma_khuyen_mai: 'FIRST50K', loai_giam: 'so_tien_co_dinh', gia_tri_giam: 50000, gia_tri_toi_thieu: 300000, ngay_bat_dau: '2025-01-01', ngay_ket_thuc: '2025-12-31', trang_thai: true, createdAt: '2025-01-01' },
- { _id: 'k3', ten_khuyen_mai: 'Black Friday', ma_khuyen_mai: 'BLACKFRI', loai_giam: 'phan_tram', gia_tri_giam: 30, gia_tri_toi_thieu: 1000000, ngay_bat_dau: '2025-11-28', ngay_ket_thuc: '2025-11-30', trang_thai: true, createdAt: '2025-10-01' },
- { _id: 'k4', ten_khuyen_mai: 'Khách VIP giảm 15%', ma_khuyen_mai: 'VIP15', loai_giam: 'phan_tram', gia_tri_giam: 15, gia_tri_toi_thieu: 2000000, ngay_bat_dau: '2025-01-01', ngay_ket_thuc: '2025-12-31', trang_thai: true, createdAt: '2025-01-01' },
- { _id: 'k5', ten_khuyen_mai: 'Tết Nguyên Đán 2025', ma_khuyen_mai: 'TET2025', loai_giam: 'phan_tram', gia_tri_giam: 10, gia_tri_toi_thieu: 0, ngay_bat_dau: '2025-01-25', ngay_ket_thuc: '2025-02-05', trang_thai: false, createdAt: '2025-01-10' },
- { _id: 'k6', ten_khuyen_mai: 'Giảm 100k cuối tuần', ma_khuyen_mai: 'WEEKEND100', loai_giam: 'so_tien_co_dinh', gia_tri_giam: 100000, gia_tri_toi_thieu: 800000, ngay_bat_dau: '2025-03-01', ngay_ket_thuc: '2025-03-31', trang_thai: false, createdAt: '2025-02-25' },
- { _id: 'k7', ten_khuyen_mai: 'Flash Sale 12/12', ma_khuyen_mai: 'FLASH1212', loai_giam: 'phan_tram', gia_tri_giam: 50, gia_tri_toi_thieu: 1500000, ngay_bat_dau: '2025-12-12', ngay_ket_thuc: '2025-12-12', trang_thai: true, createdAt: '2025-11-01' },
- { _id: 'k8', ten_khuyen_mai: 'Khai trương chi nhánh HN', ma_khuyen_mai: 'HANOI25', loai_giam: 'so_tien_co_dinh', gia_tri_giam: 200000, gia_tri_toi_thieu: 1000000, ngay_bat_dau: '2025-04-01', ngay_ket_thuc: '2025-04-30', trang_thai: true, createdAt: '2025-03-15' },
-]
+import { formatDate } from '../../utils/format'
 
 /* ─── Helpers ─── */
 function formatVND(n) {
  return new Intl.NumberFormat('vi-VN').format(n) + 'đ'
-}
-
-function formatDate(str) {
- if (!str) return '—'
- return new Date(str).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
 function toInputDate(str) {
@@ -98,20 +83,6 @@ function SkeletonRow() {
  <div className="h-4 bg-gray-100 rounded animate-pulse" style={{ width: w }} />
  </td>
  ))}</tr>
- )
-}
-
-/* ─── Toast ─── */
-function Toast({ msg, type, onClose }) {
- useEffect(() => { const t = setTimeout(onClose, 3000); return () => clearTimeout(t) }, [onClose])
- return (
- <div className={`fixed bottom-6 right-6 z-[100] flex items-center gap-3 px-4 py-3 rounded-xl shadow-xl
- animate-slide-in-right text-white text-sm
- ${type === 'success' ? 'bg-green-600' : 'bg-red-600'}`}>
- {type === 'success' ? <Check size={16} /> : <AlertTriangle size={16} />}
- {msg}
- <button onClick={onClose} className="ml-2 opacity-70 hover:opacity-100"><X size={14} /></button>
- </div>
  )
 }
 
@@ -347,7 +318,7 @@ function KhuyenMaiModal({ open, onClose, editItem, onSaved }) {
  Hủy
  </button>
  <button onClick={handleSubmit} disabled={saving}
- className="flex items-center gap-2 px-5 py-2 bg-gradient-to-r from-blue-600 to-blue-500 text-white text-sm font-medium rounded-lg
+ className="flex items-center gap-2 px-5 py-2 bg-primary-600 text-white text-sm font-medium rounded-lg
  hover:from-blue-700 hover:to-blue-600 hover:shadow-[0_4px_12px_rgba(37,99,235,0.4)]
  hover:scale-[1.02] active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-200">
  {saving ? <><RefreshCw size={14} className="animate-spin" /> Đang lưu...</> : <><Check size={14} /> {editItem ? 'Cập nhật' : 'Thêm mới'}</>}
@@ -402,22 +373,21 @@ export default function AdminKhuyenMai() {
  const [editItem, setEditItem] = useState(null)
  const [xoaItem, setXoaItem] = useState(null)
  const [deleting, setDeleting] = useState(false)
- const [toast, setToast] = useState(null)
  const [hoveredRow, setHoveredRow] = useState(null)
 
- const showToast = (msg, type = 'success') => setToast({ msg, type })
+ const { toast, showToast } = useToast()
 
  const fetchData = useCallback(async () => {
  setLoading(true)
  try {
  const res = await khuyenMaiAPI.getAll()
- setItems(res.data?.length ? res.data : MOCK_KM)
+ setItems(res.data || [])
  } catch {
- setItems(MOCK_KM)
+ showToast('Không thể tải danh sách khuyến mãi', 'error')
  } finally {
  setLoading(false)
  }
- }, [])
+ }, [showToast])
 
  useEffect(() => { fetchData() }, [fetchData])
 
@@ -430,7 +400,6 @@ export default function AdminKhuyenMai() {
  return matchQ && matchLoai && matchTT
  })
 
- const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
  const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
  const resetPage = (fn) => { fn(); setPage(1) }
 
@@ -462,11 +431,12 @@ export default function AdminKhuyenMai() {
  }
 
  return (
- <div className="admin-layout flex h-screen overflow-hidden text-gray-800 bg-[#f8f9fc] transition-colors duration-200" style={{ fontFamily: "'Inter', sans-serif" }}>
- <AdminSidebar />
- <main className="flex-1 flex flex-col overflow-hidden">
- <AdminTopbar />
- <div className="flex-1 overflow-y-auto px-6 py-[22px]">
+ <AdminLayout role="admin" overlay={<>
+ <KhuyenMaiModal open={modalOpen} onClose={() => setModalOpen(false)} editItem={editItem}
+ onSaved={(msg) => { showToast(msg); fetchData() }} />
+ <XoaModal open={!!xoaItem} item={xoaItem} onClose={() => setXoaItem(null)} onConfirm={handleDelete} deleting={deleting} />
+ {toast}
+ </>}>
 
  {/* Header */}
  <div className="flex items-center gap-3 mb-5 flex-wrap animate-slide-up">
@@ -479,7 +449,7 @@ export default function AdminKhuyenMai() {
  <RefreshCw size={12} className={loading ? 'animate-spin' : ''} /> Làm mới
  </button>
  <button onClick={openAdd}
- className="flex items-center gap-2 bg-gradient-to-r from-blue-600 to-blue-500 text-white rounded-[7px] px-4 py-[7px] text-xs font-medium
+ className="flex items-center gap-2 bg-primary-600 text-white rounded-[7px] px-4 py-[7px] text-xs font-medium
  hover:from-blue-700 hover:to-blue-600 hover:shadow-[0_4px_14px_rgba(37,99,235,0.4)] hover:scale-105 active:scale-95 transition-all duration-200">
  <Plus size={14} /> Thêm khuyến mãi
  </button>
@@ -658,49 +628,11 @@ export default function AdminKhuyenMai() {
  </table>
  </div>
 
- {/* Phân trang */}
  {!loading && filtered.length > 0 && (
- <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 bg-gray-50">
- <span className="text-xs text-gray-400">
- Hiển thị {Math.min((page - 1) * PAGE_SIZE + 1, filtered.length)}–{Math.min(page * PAGE_SIZE, filtered.length)} / {filtered.length} mã
- </span>
- <div className="flex items-center gap-1">
- <button disabled={page <= 1} onClick={() => setPage(p => p - 1)}
- className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400
- hover:bg-white hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed
- transition-all border border-gray-200 bg-white">
- <ChevronLeft size={14} />
- </button>
- {Array.from({ length: totalPages }, (_, i) => i + 1)
- .filter(n => n === 1 || n === totalPages || Math.abs(n - page) <= 1)
- .reduce((acc, n, i, arr) => { if (i > 0 && n - arr[i-1] > 1) acc.push('...'); acc.push(n); return acc }, [])
- .map((n, i) => n === '...'
- ? <span key={`d${i}`} className="px-1 text-gray-400 text-xs">···</span>
- : <button key={n} onClick={() => setPage(n)}
- className={`w-8 h-8 rounded-lg text-xs font-medium transition-all duration-150
- ${page === n ? 'bg-blue-600 text-white shadow-sm' : 'bg-white border border-gray-200 text-gray-500 hover:bg-gray-50'}`}>
- {n}
- </button>
- )
- }
- <button disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}
- className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400
- hover:bg-white hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed
- transition-all border border-gray-200 bg-white">
- <ChevronRight size={14} />
- </button>
- </div>
- </div>
+ <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} unit="mã" onChange={setPage} />
  )}
  </div>
 
- </div>
- </main>
-
- <KhuyenMaiModal open={modalOpen} onClose={() => setModalOpen(false)} editItem={editItem}
- onSaved={(msg) => { showToast(msg); fetchData() }} />
- <XoaModal open={!!xoaItem} item={xoaItem} onClose={() => setXoaItem(null)} onConfirm={handleDelete} deleting={deleting} />
- {toast && <Toast msg={toast.msg} type={toast.type} onClose={() => setToast(null)} />}
- </div>
+ </AdminLayout>
  )
 }

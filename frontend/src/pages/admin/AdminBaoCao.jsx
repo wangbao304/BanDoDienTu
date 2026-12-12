@@ -3,46 +3,12 @@ import {
  FileBarChart2, Clock, CheckCircle2, AlertCircle,
  X, AlertTriangle, RefreshCw, Send, Inbox, Eye
 } from 'lucide-react'
-import AdminSidebar from '../../components/admin/AdminSidebar'
-import AdminTopbar from '../../components/admin/AdminTopbar'
+import AdminLayout from '../../components/admin/AdminLayout'
+import { useToast } from '../../components/admin/Toast'
+import { LOAI_OPTS, MUC_DO_OPTS, TRANG_THAI_BAO_CAO, getBadge } from '../../constants/baoCao'
 import api from '../../services/api'
+import { formatDateTime } from '../../utils/format'
 
-const LOAI_OPTS = [
- { value: 'su_co', label: 'Sự cố', color: '#ef4444', bg: '#fef2f2' },
- { value: 'de_xuat', label: 'Đề xuất', color: '#16a34a', bg: '#f0fdf4' },
- { value: 'cap_nhat', label: 'Cập nhật', color: '#2563eb', bg: '#eff4ff' },
- { value: 'khac', label: 'Khác', color: '#6b7280', bg: '#f9fafb' },
-]
-const MUC_DO_OPTS = [
- { value: 'thap', label: 'Thấp', color: '#16a34a', bg: '#f0fdf4' },
- { value: 'trung', label: 'Trung bình',color: '#ca8a04', bg: '#fef9c3' },
- { value: 'cao', label: 'Cao', color: '#ea580c', bg: '#fff7ed' },
- { value: 'khan_cap', label: 'Khẩn cấp', color: '#dc2626', bg: '#fef2f2' },
-]
-const TRANG_THAI_CFG = {
- cho_doc: { label: 'Chờ đọc', color: '#ca8a04', bg: '#fef9c3' },
- da_doc: { label: 'Đã đọc', color: '#2563eb', bg: '#eff4ff' },
- da_xu_ly: { label: 'Đã xử lý', color: '#16a34a', bg: '#f0fdf4' },
-}
-
-function getBadge(opts, value) {
- const c = opts.find(o => o.value === value)
- if (!c) return null
- return (
- <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium"
- style={{ background: c.bg, color: c.color }}>
- {c.label}
- </span>
- )
-}
-
-function fmtDate(str) {
- if (!str) return '—'
- return new Date(str).toLocaleDateString('vi-VN', {
- day: '2-digit', month: '2-digit', year: 'numeric',
- hour: '2-digit', minute: '2-digit'
- })
-}
 
 function SkeletonRow() {
  return (
@@ -97,7 +63,7 @@ function BaoCaoModal({ item, onClose, onUpdate }) {
  </div>
  <h3 className="text-[15px] font-semibold text-gray-900 leading-tight">{item.tieu_de}</h3>
  <p className="text-[11px] text-gray-400 mt-1">
- Từ: <span className="font-medium text-gray-600">{item.ten_nhan_vien}</span> · {fmtDate(item.createdAt)}
+ Từ: <span className="font-medium text-gray-600">{item.ten_nhan_vien}</span> · {formatDateTime(item.createdAt)}
  </p>
  </div>
  <button onClick={onClose}
@@ -117,7 +83,7 @@ function BaoCaoModal({ item, onClose, onUpdate }) {
  <div className="mb-4">
  <p className="text-[11px] font-medium text-gray-400 uppercase tracking-[0.5px] mb-2">Trạng thái</p>
  <div className="flex gap-2">
- {Object.entries(TRANG_THAI_CFG).map(([val, cfg]) => (
+ {Object.entries(TRANG_THAI_BAO_CAO).map(([val, cfg]) => (
  <button key={val} onClick={() => setTrangThai(val)}
  className="flex-1 py-1.5 rounded-[7px] border text-xs font-medium transition-all duration-150"
  style={{
@@ -171,25 +137,20 @@ export default function AdminBaoCao() {
  const [filterTT, setFilterTT] = useState('')
  const [viewItem, setViewItem] = useState(null)
  const [hoveredRow, setHoveredRow] = useState(null)
+ const { toast, showToast } = useToast()
 
- const MOCK = [
- { _id: '1', tieu_de: 'Máy tính kho bị lỗi liên tục', loai: 'su_co', muc_do: 'cao', trang_thai: 'da_xu_ly', ten_nhan_vien: 'Trần Văn An', noi_dung: 'Máy tính tại khu vực kho A bị treo liên tục từ sáng sớm.', phan_hoi: 'Đã xử lý.', createdAt: new Date(Date.now()-2*86400000).toISOString(), updatedAt: new Date(Date.now()-86400000).toISOString() },
- { _id: '2', tieu_de: 'Đề xuất thêm máy quét mã vạch', loai: 'de_xuat', muc_do: 'trung', trang_thai: 'da_doc', ten_nhan_vien: 'Nguyễn Thị Bình', noi_dung: 'Chỉ có 1 máy quét, hay phải chờ đợi.', phan_hoi: '', createdAt: new Date(Date.now()-5*86400000).toISOString(), updatedAt: new Date(Date.now()-5*86400000).toISOString() },
- { _id: '3', tieu_de: 'Tồn kho lệch 15 sản phẩm Sony', loai: 'su_co', muc_do: 'khan_cap', trang_thai: 'cho_doc', ten_nhan_vien: 'Lê Minh Tuấn', noi_dung: 'Kiểm tra phát hiện lệch 15 sp tai nghe Sony so với hệ thống.', phan_hoi: '', createdAt: new Date(Date.now()-30*60000).toISOString(), updatedAt: new Date(Date.now()-30*60000).toISOString() },
- { _id: '4', tieu_de: 'Cập nhật lịch trực cuối tháng', loai: 'cap_nhat', muc_do: 'thap', trang_thai: 'cho_doc', ten_nhan_vien: 'Phạm Thu Hà', noi_dung: 'Xin cập nhật lịch trực tháng 4 cho bộ phận bán hàng.', phan_hoi: '', createdAt: new Date(Date.now()-2*3600000).toISOString(), updatedAt: new Date(Date.now()-2*3600000).toISOString() },
- ]
 
  const fetchReports = useCallback(async () => {
  setLoading(true)
  try {
  const res = await api.get('/bao-cao')
- setReports(res.data.length > 0 ? res.data : MOCK)
+ setReports(Array.isArray(res.data) ? res.data : [])
  } catch {
- setReports(MOCK)
+ showToast('Không thể tải báo cáo', 'error')
  } finally {
  setLoading(false)
  }
- }, [])
+ }, [showToast])
 
  useEffect(() => { fetchReports() }, [fetchReports])
 
@@ -229,11 +190,10 @@ export default function AdminBaoCao() {
  const hasFilter = search || filterLoai || filterMucDo || filterTT
 
  return (
- <div className="admin-layout flex h-screen overflow-hidden text-gray-800 bg-[#f8f9fc] transition-colors duration-200" style={{ fontFamily: "'Inter', sans-serif" }}>
- <AdminSidebar />
- <main className="flex-1 flex flex-col overflow-hidden">
- <AdminTopbar />
- <div className="flex-1 overflow-y-auto px-6 py-[22px]">
+ <AdminLayout role="admin" overlay={<>
+ {viewItem && <BaoCaoModal item={viewItem} onClose={() => setViewItem(null)} onUpdate={handleUpdate} />}
+ {toast}
+ </>}>
 
  {/* Header */}
  <div className="flex items-center gap-2.5 mb-5 animate-slide-up">
@@ -313,7 +273,7 @@ export default function AdminBaoCao() {
  <select value={filterTT} onChange={e => setFilterTT(e.target.value)}
  className="border border-gray-200 rounded-[7px] px-3 py-1.5 text-xs bg-gray-50 outline-none focus:border-blue-400 transition-all">
  <option value="">Tất cả trạng thái</option>
- {Object.entries(TRANG_THAI_CFG).map(([val, cfg]) => (
+ {Object.entries(TRANG_THAI_BAO_CAO).map(([val, cfg]) => (
  <option key={val} value={val}>{cfg.label}</option>
  ))}
  </select>
@@ -386,13 +346,13 @@ export default function AdminBaoCao() {
  <td className="px-4 py-3">
  <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium"
  style={{
- background: TRANG_THAI_CFG[r.trang_thai]?.bg,
- color: TRANG_THAI_CFG[r.trang_thai]?.color,
+ background: TRANG_THAI_BAO_CAO[r.trang_thai]?.bg,
+ color: TRANG_THAI_BAO_CAO[r.trang_thai]?.color,
  }}>
- {TRANG_THAI_CFG[r.trang_thai]?.label}
+ {TRANG_THAI_BAO_CAO[r.trang_thai]?.label}
  </span>
  </td>
- <td className="px-4 py-3 text-[11px] text-gray-500">{fmtDate(r.createdAt)}</td>
+ <td className="px-4 py-3 text-[11px] text-gray-500">{formatDateTime(r.createdAt)}</td>
  <td className="px-4 py-3">
  <button className="flex items-center gap-1 text-[11px] text-blue-600 hover:underline font-medium">
  <Eye size={12} /> Xem
@@ -405,11 +365,6 @@ export default function AdminBaoCao() {
  </table>
  </div>
  </div>
-
- </div>
- </main>
-
- {viewItem && <BaoCaoModal item={viewItem} onClose={() => setViewItem(null)} onUpdate={handleUpdate} />}
- </div>
+ </AdminLayout>
  )
 }

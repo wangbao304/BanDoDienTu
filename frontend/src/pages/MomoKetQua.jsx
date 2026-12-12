@@ -3,38 +3,44 @@ import { useSearchParams, Link } from 'react-router-dom'
 import { CheckCircle, XCircle, RefreshCw, ClipboardList } from 'lucide-react'
 import Footer from '../components/Footer'
 import { useCart } from '../context/CartContext'
-
-function formatPrice(n) {
-  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(n)
-}
+import { formatVND } from '../utils/format'
+import { momoAPI } from '../services/api'
 
 export default function MomoKetQua() {
   const [params] = useSearchParams()
   const [status, setStatus] = useState('loading')
   const { xoaGioHang } = useCart()
 
-  const resultCode = params.get('resultCode')
   const orderId = params.get('orderId')
-  const amount = params.get('amount')
-  const message = params.get('message')
+  const [amount, setAmount] = useState(params.get('amount'))
+  const [message, setMessage] = useState(params.get('message'))
 
+  // Không tin resultCode trên URL: gửi cả query (có chữ ký MoMo) lên server kiểm tra và cập nhật đơn
   useEffect(() => {
-    if (resultCode === null) { setStatus('fail'); return }
-    const success = resultCode === '0'
-    setStatus(success ? 'success' : 'fail')
-    if (success) xoaGioHang() // chỉ xóa giỏ khi MoMo xác nhận thành công
-  }, [resultCode])
+    if (!params.get('signature')) { setStatus('fail'); return }
+    momoAPI.xacNhan(Object.fromEntries(params))
+      .then(({ data }) => {
+        setAmount(data.tien_thanh_toan)
+        const success = data.trang_thai !== 'huy' && data.trang_thai !== 'cho_thanh_toan'
+        setStatus(success ? 'success' : 'fail')
+        if (success) xoaGioHang()
+      })
+      .catch((err) => {
+        setMessage(err.response?.data?.message || 'Không xác nhận được giao dịch.')
+        setStatus('fail')
+      })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (status === 'loading') {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-cyan-50 flex items-center justify-center">
-        <RefreshCw size={36} className="text-orange-400 animate-spin" />
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <RefreshCw size={36} className="text-primary-400 animate-spin" />
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-cyan-50">
+    <div className="min-h-screen bg-gray-50">
       
       <div className="max-w-lg mx-auto px-6 py-24 text-center">
         <div className="bg-white rounded-3xl shadow-2xl p-12 animate-scale-in">
@@ -70,7 +76,7 @@ export default function MomoKetQua() {
                 {amount && (
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-500">Số tiền</span>
-                    <span className="font-bold text-[#ae2070]">{formatPrice(Number(amount))}</span>
+                    <span className="font-bold text-[#ae2070]">{formatVND(Number(amount))}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-sm">
@@ -102,26 +108,26 @@ export default function MomoKetQua() {
             {status === 'success' ? (
               <>
                 <Link to="/tai-khoan?tab=donhang"
-                  className="flex items-center justify-center gap-2 w-full py-3.5 bg-gradient-to-r from-orange-500 to-cyan-500 text-white font-semibold rounded-full
-                    hover:from-orange-600 hover:to-cyan-600 transition-all hover:scale-105 shadow-lg">
+                  className="flex items-center justify-center gap-2 w-full py-3.5 bg-primary-600 text-white font-semibold rounded-full
+                    hover:bg-primary-700 transition-all hover:scale-105 shadow-lg">
                   <ClipboardList size={16} /> Theo dõi đơn hàng
                 </Link>
                 <Link to="/"
                   className="block w-full py-3.5 border-2 border-gray-200 text-gray-700 font-semibold rounded-full
-                    hover:border-orange-300 hover:text-orange-600 transition-all">
+                    hover:border-primary-300 hover:text-primary-600 transition-all">
                   Về trang chủ
                 </Link>
               </>
             ) : (
               <>
                 <Link to="/"
-                  className="block w-full py-3.5 bg-gradient-to-r from-orange-500 to-cyan-500 text-white font-semibold rounded-full
-                    hover:from-orange-600 hover:to-cyan-600 transition-all hover:scale-105 shadow-lg">
+                  className="block w-full py-3.5 bg-primary-600 text-white font-semibold rounded-full
+                    hover:bg-primary-700 transition-all hover:scale-105 shadow-lg">
                   Về trang chủ
                 </Link>
                 <Link to="/gio-hang"
                   className="block w-full py-3.5 border-2 border-gray-200 text-gray-700 font-semibold rounded-full
-                    hover:border-orange-300 hover:text-orange-600 transition-all">
+                    hover:border-primary-300 hover:text-primary-600 transition-all">
                   Thử lại
                 </Link>
               </>

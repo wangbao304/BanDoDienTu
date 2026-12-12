@@ -72,8 +72,8 @@ export default function AuthModal() {
     try {
       await nguoiDungAPI.quenMatKhau(forgotEmail)
       setSuccess('Nếu email tồn tại, bạn sẽ nhận được hướng dẫn trong vài phút.')
-    } catch {
-      setError('Có lỗi xảy ra. Vui lòng thử lại.')
+    } catch (err) {
+      setError(err.response?.data?.message || 'Có lỗi xảy ra. Vui lòng thử lại.')
     } finally {
       setLoading(false)
     }
@@ -115,8 +115,8 @@ export default function AuthModal() {
       {/* Modal card */}
       <div className="relative w-full max-w-md animate-scale-in">
         <div className="bg-white rounded-3xl shadow-2xl overflow-hidden">
-          {/* Header gradient */}
-          <div className="bg-gradient-to-r from-orange-500 to-cyan-500 p-6 text-white relative">
+          {/* Header */}
+          <div className="bg-primary-600 p-6 text-white relative">
             <button
               onClick={closeModal}
               className="absolute top-4 right-4 w-8 h-8 bg-white/20 hover:bg-white/30 rounded-full flex items-center justify-center transition-colors"
@@ -136,7 +136,7 @@ export default function AuthModal() {
               <button
                 onClick={() => setModalTab('login')}
                 className={`flex-1 py-2 text-sm font-semibold rounded-lg transition-all ${
-                  modalTab === 'login' ? 'bg-white text-orange-600 shadow' : 'text-white hover:bg-white/10'
+                  modalTab === 'login' ? 'bg-white text-primary-600 shadow' : 'text-white hover:bg-white/10'
                 }`}
               >
                 Đăng nhập
@@ -144,7 +144,7 @@ export default function AuthModal() {
               <button
                 onClick={() => setModalTab('register')}
                 className={`flex-1 py-2 text-sm font-semibold rounded-lg transition-all ${
-                  modalTab === 'register' ? 'bg-white text-cyan-600 shadow' : 'text-white hover:bg-white/10'
+                  modalTab === 'register' ? 'bg-white text-primary-600 shadow' : 'text-white hover:bg-white/10'
                 }`}
               >
                 Đăng ký
@@ -183,7 +183,7 @@ export default function AuthModal() {
                       value={loginForm.email}
                       onChange={(e) => setLoginForm((f) => ({ ...f, email: e.target.value }))}
                       placeholder="email@example.com"
-                      className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100 transition-all"
+                      className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-100 transition-all"
                     />
                   </div>
                 </div>
@@ -199,7 +199,7 @@ export default function AuthModal() {
                       value={loginForm.mat_khau}
                       onChange={(e) => setLoginForm((f) => ({ ...f, mat_khau: e.target.value }))}
                       placeholder="••••••••"
-                      className="w-full pl-10 pr-10 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100 transition-all"
+                      className="w-full pl-10 pr-10 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-100 transition-all"
                     />
                     <button
                       type="button"
@@ -213,10 +213,10 @@ export default function AuthModal() {
 
                 <div className="flex items-center justify-between text-sm">
                   <label className="flex items-center space-x-2 cursor-pointer">
-                    <input type="checkbox" className="accent-orange-500 w-3.5 h-3.5" />
+                    <input type="checkbox" className="accent-primary-500 w-3.5 h-3.5" />
                     <span className="text-gray-600">Ghi nhớ đăng nhập</span>
                   </label>
-                  <button type="button" onClick={() => setModalTab('forgot')} className="text-orange-600 hover:text-orange-700 font-medium">
+                  <button type="button" onClick={() => setModalTab('forgot')} className="text-primary-600 hover:text-primary-700 font-medium">
                     Quên mật khẩu?
                   </button>
                 </div>
@@ -224,7 +224,7 @@ export default function AuthModal() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-3.5 bg-gradient-to-r from-orange-500 to-cyan-500 text-white font-semibold rounded-xl hover:from-orange-600 hover:to-cyan-600 transition-all transform hover:scale-[1.02] shadow-lg disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none"
+                  className="w-full py-3.5 bg-primary-600 text-white font-semibold rounded-xl hover:bg-primary-700 transition-all transform hover:scale-[1.02] shadow-lg disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none"
                 >
                   {loading ? (
                     <span className="flex items-center justify-center space-x-2">
@@ -242,7 +242,7 @@ export default function AuthModal() {
                   <button
                     type="button"
                     onClick={() => setModalTab('register')}
-                    className="text-cyan-600 hover:text-cyan-700 font-semibold"
+                    className="text-primary-600 hover:text-primary-700 font-semibold"
                   >
                     Đăng ký ngay
                   </button>
@@ -277,7 +277,7 @@ export default function AuthModal() {
                       value={forgotEmail}
                       onChange={(e) => setForgotEmail(e.target.value)}
                       placeholder="email@example.com"
-                      className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100 transition-all"
+                      className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-100 transition-all"
                     />
                   </div>
                 </div>
@@ -285,7 +285,7 @@ export default function AuthModal() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-3.5 bg-gradient-to-r from-orange-500 to-cyan-500 text-white font-semibold rounded-xl hover:from-orange-600 hover:to-cyan-600 transition-all transform hover:scale-[1.02] shadow-lg disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none"
+                  className="w-full py-3.5 bg-primary-600 text-white font-semibold rounded-xl hover:bg-primary-700 transition-all transform hover:scale-[1.02] shadow-lg disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none"
                 >
                   {loading ? (
                     <span className="flex items-center justify-center space-x-2">
@@ -315,7 +315,7 @@ export default function AuthModal() {
                       value={registerForm.ho_ten}
                       onChange={(e) => setRegisterForm((f) => ({ ...f, ho_ten: e.target.value }))}
                       placeholder="Nguyễn Văn A"
-                      className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-100 transition-all"
+                      className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-100 transition-all"
                     />
                   </div>
                 </div>
@@ -331,7 +331,7 @@ export default function AuthModal() {
                       value={registerForm.email}
                       onChange={(e) => setRegisterForm((f) => ({ ...f, email: e.target.value }))}
                       placeholder="email@example.com"
-                      className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-100 transition-all"
+                      className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-100 transition-all"
                     />
                   </div>
                 </div>
@@ -347,7 +347,7 @@ export default function AuthModal() {
                       value={registerForm.mat_khau}
                       onChange={(e) => setRegisterForm((f) => ({ ...f, mat_khau: e.target.value }))}
                       placeholder="Ít nhất 6 ký tự"
-                      className="w-full pl-10 pr-10 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-100 transition-all"
+                      className="w-full pl-10 pr-10 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-100 transition-all"
                     />
                     <button
                       type="button"
@@ -357,21 +357,6 @@ export default function AuthModal() {
                       {showPassReg ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
-                  {/* Strength indicator */}
-                  {registerForm.mat_khau && (
-                    <div className="flex space-x-1 mt-1.5">
-                      {[1, 2, 3].map((level) => (
-                        <div
-                          key={level}
-                          className={`h-1 flex-1 rounded-full transition-colors ${
-                            registerForm.mat_khau.length >= level * 3
-                              ? level === 1 ? 'bg-red-400' : level === 2 ? 'bg-orange-400' : 'bg-green-400'
-                              : 'bg-gray-200'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                  )}
                 </div>
 
                 {/* Xác nhận mật khẩu */}
@@ -388,7 +373,7 @@ export default function AuthModal() {
                       className={`w-full pl-10 pr-4 py-3 border rounded-xl text-sm focus:outline-none transition-all ${
                         registerForm.xac_nhan && registerForm.xac_nhan !== registerForm.mat_khau
                           ? 'border-red-300 focus:border-red-400 focus:ring-2 focus:ring-red-100'
-                          : 'border-gray-200 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-100'
+                          : 'border-gray-200 focus:border-primary-400 focus:ring-2 focus:ring-primary-100'
                       }`}
                     />
                   </div>
@@ -400,7 +385,7 @@ export default function AuthModal() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-3.5 bg-gradient-to-r from-cyan-500 to-orange-500 text-white font-semibold rounded-xl hover:from-cyan-600 hover:to-orange-600 transition-all transform hover:scale-[1.02] shadow-lg disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none"
+                  className="w-full py-3.5 bg-primary-600 text-white font-semibold rounded-xl hover:bg-primary-700 transition-all transform hover:scale-[1.02] shadow-lg disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none"
                 >
                   {loading ? (
                     <span className="flex items-center justify-center space-x-2">
@@ -418,7 +403,7 @@ export default function AuthModal() {
                   <button
                     type="button"
                     onClick={() => setModalTab('login')}
-                    className="text-orange-600 hover:text-orange-700 font-semibold"
+                    className="text-primary-600 hover:text-primary-700 font-semibold"
                   >
                     Đăng nhập
                   </button>

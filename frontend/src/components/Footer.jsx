@@ -10,10 +10,10 @@ export default function Footer() {
           <div className="col-span-2 md:col-span-1 lg:col-span-1">
             <div className="flex items-center space-x-3 mb-4 sm:mb-6">
               <div className="relative w-8 h-8">
-                <div className="w-8 h-8 bg-gradient-to-br from-orange-400 to-cyan-400 rounded-lg rotate-3 flex items-center justify-center">
+                <div className="w-8 h-8 bg-primary-600 rounded-lg rotate-3 flex items-center justify-center">
                   <Cpu className="w-4 h-4 text-white absolute" />
                 </div>
-                <div className="absolute inset-0 w-8 h-8 bg-gradient-to-tr from-orange-300 to-cyan-300 rounded-lg -rotate-6 opacity-60"></div>
+                <div className="absolute inset-0 w-8 h-8 bg-primary-200 rounded-lg -rotate-6 opacity-60"></div>
               </div>
               <span className="text-xl font-bold">TechParts</span>
             </div>
@@ -22,15 +22,15 @@ export default function Footer() {
             </p>
             <div className="space-y-2 text-sm text-gray-400">
               <div className="flex items-center space-x-2">
-                <Phone className="w-4 h-4 text-orange-400 flex-shrink-0" />
+                <Phone className="w-4 h-4 text-primary-400 flex-shrink-0" />
                 <span>1234 1234</span>
               </div>
               <div className="flex items-center space-x-2">
-                <Mail className="w-4 h-4 text-orange-400 flex-shrink-0" />
+                <Mail className="w-4 h-4 text-primary-400 flex-shrink-0" />
                 <span>quanghbq123@gmail.com</span>
               </div>
               <div className="flex items-center space-x-2">
-                <MapPin className="w-4 h-4 text-orange-400 flex-shrink-0" />
+                <MapPin className="w-4 h-4 text-primary-400 flex-shrink-0" />
                 <span>Đà Nẵng, Việt Nam</span>
               </div>
             </div>
@@ -50,7 +50,7 @@ export default function Footer() {
                 <li key={label}>
                   <Link
                     to={to}
-                    className="text-gray-400 hover:text-orange-400 transition-colors text-sm"
+                    className="text-gray-400 hover:text-primary-400 transition-colors text-sm"
                   >
                     {label}
                   </Link>
@@ -73,7 +73,7 @@ export default function Footer() {
                 <li key={item}>
                   <a
                     href="#"
-                    className="text-gray-400 hover:text-orange-400 transition-colors text-sm"
+                    className="text-gray-400 hover:text-primary-400 transition-colors text-sm"
                   >
                     {item}
                   </a>
@@ -96,7 +96,7 @@ export default function Footer() {
                 <li key={item}>
                   <a
                     href="#"
-                    className="text-gray-400 hover:text-orange-400 transition-colors text-sm"
+                    className="text-gray-400 hover:text-primary-400 transition-colors text-sm"
                   >
                     {item}
                   </a>
@@ -113,19 +113,19 @@ export default function Footer() {
           <div className="flex flex-wrap justify-center gap-4 sm:gap-6 text-xs sm:text-sm">
             <a
               href="#"
-              className="text-gray-400 hover:text-orange-400 transition-colors"
+              className="text-gray-400 hover:text-primary-400 transition-colors"
             >
               Chính sách bảo mật
             </a>
             <a
               href="#"
-              className="text-gray-400 hover:text-orange-400 transition-colors"
+              className="text-gray-400 hover:text-primary-400 transition-colors"
             >
               Điều khoản dịch vụ
             </a>
             <a
               href="#"
-              className="text-gray-400 hover:text-orange-400 transition-colors"
+              className="text-gray-400 hover:text-primary-400 transition-colors"
             >
               Cookie
             </a>

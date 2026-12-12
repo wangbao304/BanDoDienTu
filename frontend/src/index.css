@@ -14,10 +14,6 @@
 }
 
 @layer utilities {
-  .text-display {
-    font-family: 'Playfair Display', serif;
-  }
-
   .text-body {
     font-family: 'Inter', sans-serif;
   }
@@ -49,16 +45,16 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(to bottom, #fb923c, #06b6d4);
+  background: #2563eb;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(to bottom, #f97316, #0891b2);
+  background: #1d4ed8;
 }
 
 ::selection {
-  background: #fed7aa;
+  background: #bfdbfe;
   color: #1f2937;
 }
 
@@ -177,5 +173,5 @@ html.dark .admin-layout .bg-gray-200             { background: #334155 !importan
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  background: linear-gradient(to bottom, #3b82f6, #6366f1);
+  background: #3b82f6;
 }

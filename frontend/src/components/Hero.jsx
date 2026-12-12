@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { ArrowRight, Zap, Shield, Truck, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ArrowRight, Zap, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 const slides = [
@@ -10,7 +10,7 @@ const slides = [
     title: 'Linh Kiện Điện Tử',
     subtitle: 'Chất Lượng Cao',
     desc: 'Kho linh kiện đa dạng — Vi mạch, cảm biến, module, bo mạch và hơn thế nữa. Nguồn hàng chính hãng.',
-    color: 'from-orange-900/70 via-orange-800/50 to-transparent',
+    color: 'from-gray-900/70 via-gray-900/40 to-transparent',
   },
   {
     id: 2,
@@ -19,7 +19,7 @@ const slides = [
     title: 'Vi Điều Khiển',
     subtitle: 'Arduino & ESP32',
     desc: 'Board phát triển Arduino, ESP32, STM32 chính hãng. Lý tưởng cho dự án IoT và tự động hóa.',
-    color: 'from-blue-900/70 via-blue-800/50 to-transparent',
+    color: 'from-gray-900/70 via-gray-900/40 to-transparent',
   },
   {
     id: 3,
@@ -28,26 +28,11 @@ const slides = [
     title: 'Cảm Biến & Module',
     subtitle: 'Đa Dạng Chủng Loại',
     desc: 'Hàng trăm loại cảm biến nhiệt độ, độ ẩm, khoảng cách, chuyển động. Giao hàng toàn quốc.',
-    color: 'from-cyan-900/70 via-cyan-800/50 to-transparent',
-  },
-  {
-    id: 4,
-    image: 'https://images.unsplash.com/photo-1563770660941-20978e870e26?w=1600&q=80',
-    // PCB / mạch điện
-    title: 'Khuyến Mãi Hấp Dẫn',
-    subtitle: 'Giảm Đến 20%',
-    desc: 'Săn mã giảm giá độc quyền mỗi tuần. Miễn phí vận chuyển cho đơn hàng từ 500.000đ.',
-    color: 'from-purple-900/70 via-purple-800/50 to-transparent',
+    color: 'from-gray-900/70 via-gray-900/40 to-transparent',
   },
 ]
 
 const INTERVAL = 5000 // 5 giây / slide
-
-const features = [
-  { icon: Zap, label: 'Linh kiện chính hãng' },
-  { icon: Shield, label: 'Bảo hành uy tín' },
-  { icon: Truck, label: 'Giao hàng toàn quốc' },
-]
 
 export default function Hero() {
   const [current, setCurrent] = useState(0)
@@ -127,13 +112,13 @@ export default function Hero() {
                 <div className="max-w-2xl">
                   {/* Badge */}
                   <div className="inline-flex items-center px-4 py-1.5 bg-white/20 backdrop-blur-sm border border-white/30 rounded-full mb-5">
-                    <Zap className="w-3.5 h-3.5 text-orange-300 mr-2" />
+                    <Zap className="w-3.5 h-3.5 text-primary-300 mr-2" />
                     <span className="text-sm font-medium text-white/90">TechParts Store</span>
                   </div>
 
                   {/* Title */}
-                  <h1 className="font-black leading-tight mb-3 sm:mb-4 text-display drop-shadow-lg">
-                    <span className="block text-2xl sm:text-5xl lg:text-6xl xl:text-7xl bg-gradient-to-r from-orange-300 via-yellow-200 to-cyan-300 bg-clip-text text-transparent">
+                  <h1 className="font-bold leading-tight mb-3 sm:mb-4 drop-shadow-lg">
+                    <span className="block text-2xl sm:text-5xl lg:text-6xl xl:text-7xl text-primary-300">
                       {slide.title}
                     </span>
                     <span className="block text-xl sm:text-4xl lg:text-5xl xl:text-6xl text-white mt-1">
@@ -150,17 +135,10 @@ export default function Hero() {
                   <div className="flex flex-wrap gap-2 sm:gap-3">
                     <Link
                       to="/san-pham"
-                      className="group inline-flex items-center gap-2 px-5 sm:px-7 py-2.5 sm:py-3.5 bg-gradient-to-r from-orange-500 to-cyan-500 text-white font-semibold rounded-full hover:from-orange-600 hover:to-cyan-600 transition-all hover:scale-105 shadow-xl text-sm sm:text-base"
+                      className="group inline-flex items-center gap-2 px-5 sm:px-7 py-2.5 sm:py-3.5 bg-primary-600 text-white font-semibold rounded-full hover:bg-primary-700 transition-all hover:scale-105 shadow-xl text-sm sm:text-base"
                     >
                       <span>Xem Sản Phẩm</span>
                       <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                    </Link>
-                    <Link
-                      to="/khuyen-mai"
-                      className="inline-flex items-center gap-2 px-5 sm:px-7 py-2.5 sm:py-3.5 bg-white/15 backdrop-blur-sm border border-white/30 text-white font-semibold rounded-full hover:bg-white/25 transition-all hover:scale-105 text-sm sm:text-base"
-                    >
-                      <Zap className="w-4 h-4 text-orange-300" />
-                      <span>Khuyến Mãi</span>
                     </Link>
                   </div>
                 </div>
@@ -208,18 +186,6 @@ export default function Hero() {
         ))}
       </div>
 
-      {/* ── Feature badges (bottom) ── */}
-      <div className="absolute bottom-8 right-6 lg:right-12 z-10 hidden lg:flex items-center gap-3">
-        {features.map(({ icon: Icon, label }) => (
-          <div
-            key={label}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-white/15 backdrop-blur-sm border border-white/20 rounded-full"
-          >
-            <Icon className="w-3.5 h-3.5 text-orange-300" />
-            <span className="text-xs font-medium text-white/90">{label}</span>
-          </div>
-        ))}
-      </div>
 
       {/* Slide number */}
       <div className="absolute top-6 right-6 z-10 text-white/50 text-sm font-mono hidden sm:block">

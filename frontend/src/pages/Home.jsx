@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import Hero from '../components/Hero'
-import FeaturedProduct from '../components/FeaturedPost'
-import ProductCard from '../components/PostCard'
-import NewProducts from '../components/RecentPosts'
+import FeaturedProduct from '../components/FeaturedProduct'
+import ProductCard from '../components/ProductCard'
+import NewProducts from '../components/NewProducts'
 import Sidebar from '../components/Sidebar'
 import Footer from '../components/Footer'
 import { sanPhamAPI, danhMucAPI } from '../services/api'
@@ -29,7 +29,7 @@ export default function Home() {
   const newProducts = products.slice(0, 6)
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-cyan-50 overflow-x-hidden">
+    <div className="min-h-screen bg-gray-50 overflow-x-hidden">
       
       <Hero />
 
@@ -53,7 +53,7 @@ export default function Home() {
                   <h2 className="text-xl sm:text-3xl font-bold text-gray-900">Sản phẩm nổi bật</h2>
                   <Link
                     to="/san-pham"
-                    className="text-orange-600 hover:text-orange-700 font-medium flex items-center space-x-1 text-sm sm:text-base whitespace-nowrap"
+                    className="text-primary-600 hover:text-primary-700 font-medium flex items-center space-x-1 text-sm sm:text-base whitespace-nowrap"
                   >
                     <span>Xem tất cả</span>
                     <ChevronRight className="w-4 h-4" />

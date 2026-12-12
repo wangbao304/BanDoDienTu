@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Home, ShoppingBag, Package, Users, FileText, Monitor, BarChart2, Tag, Inbox, Star, Settings, X } from 'lucide-react'
+import { Home, ShoppingBag, Package, Users, Monitor, BarChart2, Tag, Inbox, Star, Settings, X } from 'lucide-react'
 
 const NAV = [
   { icon: Home, label: 'Tổng quan', to: '/admin' },
@@ -9,7 +9,6 @@ const NAV = [
   { icon: Users, label: 'Khách hàng', to: '/admin/khach-hang' },
   { icon: Star, label: 'Đánh giá', to: '/admin/danh-gia' },
   { icon: Inbox, label: 'Báo cáo NV', to: '/admin/bao-cao' },
-  { icon: FileText, label: 'Nội dung', to: '/admin/noi-dung' },
   { icon: Monitor, label: 'Cửa hàng online', to: '/admin/cua-hang' },
 ]
 const NAV_SUB_TITLE = 'Tài chính'

@@ -89,7 +89,7 @@ function SaveButton({ onClick, saving, label = 'Lưu thay đổi', type = 'butto
       onClick={type === 'button' ? onClick : undefined}
       disabled={saving}
       className="flex items-center gap-2 px-5 py-2 text-white text-sm font-medium rounded-xl shadow hover:opacity-90 transition-all disabled:opacity-60"
-      style={{ background: 'linear-gradient(135deg,#2563eb,#1d4ed8)' }}
+      style={{ background: '#2563eb' }}
     >
       <Save size={15} />
       {saving ? 'Đang lưu...' : label}

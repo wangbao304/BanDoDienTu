@@ -1,35 +1,16 @@
 import { useEffect, useState, useCallback } from 'react'
 import {
  Search, Edit2, Trash2, Users, UserCheck, UserX,
- ChevronLeft, ChevronRight, X, Check, AlertTriangle,
+ X, Check, AlertTriangle,
  RefreshCw, Phone, MapPin, ShieldCheck, Eye, EyeOff,
  Mail, Calendar, Crown
 } from 'lucide-react'
-import AdminSidebar from '../../components/admin/AdminSidebar'
-import AdminTopbar from '../../components/admin/AdminTopbar'
+import AdminLayout from '../../components/admin/AdminLayout'
+import Pagination from '../../components/admin/Pagination'
+import { useToast } from '../../components/admin/Toast'
 import { nguoiDungAPI } from '../../services/api'
+import { formatDate } from '../../utils/format'
 
-/* ─── Dữ liệu mẫu (dùng khi chưa đăng nhập admin) ─── */
-const MOCK_USERS = [
- { _id: 'm1', ho_ten: 'Admin TechParts', email: 'admin@techparts.vn', so_dien_thoai: '0901 234 567', dia_chi: '123 Lý Thường Kiệt, Q.10, TP.HCM', vai_tro: 'admin', trang_thai: true, createdAt: '2024-01-01', updatedAt: '2025-03-10' },
- { _id: 'm2', ho_ten: 'Nguyễn Văn Hùng', email: 'hung.nv@techparts.vn', so_dien_thoai: '0912 345 678', dia_chi: '45 Trần Hưng Đạo, Q.1, TP.HCM', vai_tro: 'staff', trang_thai: true, createdAt: '2024-03-15', updatedAt: '2025-02-20' },
- { _id: 'm3', ho_ten: 'Trần Thị Mai', email: 'mai.tt@techparts.vn', so_dien_thoai: '0923 456 789', dia_chi: '78 Nguyễn Huệ, Q.1, TP.HCM', vai_tro: 'staff', trang_thai: true, createdAt: '2024-06-01', updatedAt: '2025-01-15' },
- { _id: 'm4', ho_ten: 'Lê Quang Bảo', email: 'bao.lq@gmail.com', so_dien_thoai: '0934 567 890', dia_chi: '12 Cộng Hòa, Tân Bình, TP.HCM', vai_tro: 'customer', trang_thai: true, createdAt: '2024-07-10', updatedAt: '2025-03-01' },
- { _id: 'm5', ho_ten: 'Phạm Minh Đức', email: 'duc.pm@gmail.com', so_dien_thoai: '0945 678 901', dia_chi: '56 Đinh Tiên Hoàng, Bình Thạnh, TP.HCM', vai_tro: 'customer', trang_thai: true, createdAt: '2024-08-22', updatedAt: '2025-02-28' },
- { _id: 'm6', ho_ten: 'Vũ Thị Lan', email: 'lan.vt@gmail.com', so_dien_thoai: '0956 789 012', dia_chi: '90 Lê Văn Sỹ, Q.3, TP.HCM', vai_tro: 'customer', trang_thai: false, createdAt: '2024-09-05', updatedAt: '2024-12-10' },
- { _id: 'm7', ho_ten: 'Đỗ Thanh Tùng', email: 'tung.dt@gmail.com', so_dien_thoai: '0967 890 123', dia_chi: '34 Hoàng Diệu, Q.4, TP.HCM', vai_tro: 'customer', trang_thai: true, createdAt: '2024-10-14', updatedAt: '2025-03-05' },
- { _id: 'm8', ho_ten: 'Hoàng Thị Thu', email: 'thu.ht@gmail.com', so_dien_thoai: '0978 901 234', dia_chi: '67 Võ Thị Sáu, Q.3, TP.HCM', vai_tro: 'customer', trang_thai: true, createdAt: '2024-11-20', updatedAt: '2025-02-14' },
- { _id: 'm9', ho_ten: 'Ngô Bá Long', email: 'long.nb@gmail.com', so_dien_thoai: '0989 012 345', dia_chi: '11 Pasteur, Q.1, TP.HCM', vai_tro: 'customer', trang_thai: true, createdAt: '2025-01-03', updatedAt: '2025-03-08' },
- { _id: 'm10', ho_ten: 'Bùi Khánh Linh', email: 'linh.bk@gmail.com', so_dien_thoai: '0990 123 456', dia_chi: '88 Nam Kỳ Khởi Nghĩa, Q.3, TP.HCM', vai_tro: 'customer', trang_thai: false, createdAt: '2025-02-18', updatedAt: '2025-03-01' },
- { _id: 'm11', ho_ten: 'Trịnh Xuân Phúc', email: 'phuc.tx@gmail.com', so_dien_thoai: '0901 234 000', dia_chi: '23 Điện Biên Phủ, Bình Thạnh, TP.HCM', vai_tro: 'guest', trang_thai: true, createdAt: '2025-03-01', updatedAt: '2025-03-09' },
- { _id: 'm12', ho_ten: 'Lý Thị Hoa', email: 'hoa.lt@gmail.com', so_dien_thoai: '0912 000 111', dia_chi: '5 Trường Chinh, Tân Phú, TP.HCM', vai_tro: 'customer', trang_thai: true, createdAt: '2025-03-10', updatedAt: '2025-04-01' },
-]
-
-/* ─── Helpers ─── */
-function formatDate(dateStr) {
- if (!dateStr) return '—'
- return new Date(dateStr).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
-}
 
 function getInitials(name = '') {
  return name.split(' ').slice(-2).map(w => w[0]?.toUpperCase() || '').join('')
@@ -97,19 +78,6 @@ function SkeletonRow() {
  </td>
  ))}
  </tr>
- )
-}
-
-/* ─── Toast ─── */
-function Toast({ msg, type, onClose }) {
- useEffect(() => { const t = setTimeout(onClose, 3000); return () => clearTimeout(t) }, [onClose])
- return (
- <div className={`fixed bottom-6 right-6 z-[100] flex items-center gap-3 px-4 py-3 rounded-xl shadow-xl animate-slide-in-right text-white text-sm
- ${type === 'success' ? 'bg-green-600' : type === 'error' ? 'bg-red-600' : 'bg-blue-600'}`}>
- {type === 'success' ? <Check size={16} /> : <AlertTriangle size={16} />}
- {msg}
- <button onClick={onClose} className="ml-2 opacity-70 hover:opacity-100"><X size={14} /></button>
- </div>
  )
 }
 
@@ -300,7 +268,7 @@ function KhachHangModal({ open, onClose, editItem, onSaved }) {
  Hủy
  </button>
  <button onClick={handleSubmit} disabled={saving}
- className="flex items-center gap-2 px-5 py-2 bg-gradient-to-r from-blue-600 to-blue-500 text-white text-sm font-medium rounded-lg
+ className="flex items-center gap-2 px-5 py-2 bg-primary-600 text-white text-sm font-medium rounded-lg
  hover:from-blue-700 hover:to-blue-600 hover:shadow-[0_4px_12px_rgba(37,99,235,0.4)]
  hover:scale-[1.02] active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-200">
  {saving ? <><RefreshCw size={14} className="animate-spin" /> Đang lưu...</> : <><Check size={14} /> {editItem ? 'Cập nhật' : 'Thêm mới'}</>}
@@ -419,10 +387,9 @@ export default function AdminKhachHang() {
  const [viewItem, setViewItem] = useState(null)
  const [xoaItem, setXoaItem] = useState(null)
  const [deleting, setDeleting] = useState(false)
- const [toast, setToast] = useState(null)
  const [hoveredRow, setHoveredRow] = useState(null)
 
- const showToast = (msg, type = 'success') => setToast({ msg, type })
+ const { toast, showToast } = useToast()
 
  const fetchData = useCallback(async () => {
  setLoading(true)
@@ -430,12 +397,11 @@ export default function AdminKhachHang() {
  const res = await nguoiDungAPI.getAll()
  setUsers(Array.isArray(res.data) ? res.data : [])
  } catch {
- // Dùng dữ liệu mẫu khi chưa đăng nhập admin
- setUsers(MOCK_USERS)
+ showToast('Không thể tải danh sách tài khoản', 'error')
  } finally {
  setLoading(false)
  }
- }, [])
+ }, [showToast])
 
  useEffect(() => { fetchData() }, [fetchData])
 
@@ -448,7 +414,6 @@ export default function AdminKhachHang() {
  return matchSearch && matchVT && matchTT
  })
 
- const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
  const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
  const resetPage = (fn) => { fn(); setPage(1) }
@@ -483,11 +448,15 @@ export default function AdminKhachHang() {
  }
 
  return (
- <div className="admin-layout flex h-screen overflow-hidden text-gray-800 bg-[#f8f9fc] transition-colors duration-200" style={{ fontFamily: "'Inter', sans-serif" }}>
- <AdminSidebar />
- <main className="flex-1 flex flex-col overflow-hidden">
- <AdminTopbar />
- <div className="flex-1 overflow-y-auto px-6 py-[22px]">
+ <AdminLayout role="admin" overlay={<>
+ {/* Modals */}
+ <KhachHangModal open={modalOpen} onClose={() => setModalOpen(false)} editItem={editItem}
+ onSaved={(msg) => { showToast(msg); fetchData() }} />
+ <XemChiTietModal open={!!viewItem} item={viewItem} onClose={() => setViewItem(null)} onEdit={openEdit} />
+ <XoaModal open={!!xoaItem} item={xoaItem} onClose={() => setXoaItem(null)} onConfirm={handleDelete} deleting={deleting} />
+
+ {toast}
+ </>}>
 
  {/* Header */}
  <div className="flex items-center gap-3 mb-5 flex-wrap animate-slide-up">
@@ -500,7 +469,7 @@ export default function AdminKhachHang() {
  <RefreshCw size={12} className={loading ? 'animate-spin' : ''} /> Làm mới
  </button>
  <button onClick={openAdd}
- className="flex items-center gap-2 bg-gradient-to-r from-blue-600 to-blue-500 text-white rounded-[7px] px-4 py-[7px] text-xs font-medium
+ className="flex items-center gap-2 bg-primary-600 text-white rounded-[7px] px-4 py-[7px] text-xs font-medium
  hover:from-blue-700 hover:to-blue-600 hover:shadow-[0_4px_14px_rgba(37,99,235,0.4)] hover:scale-105 active:scale-95 transition-all duration-200">
  <Users size={14} /> Thêm khách hàng
  </button>
@@ -694,52 +663,11 @@ export default function AdminKhachHang() {
  </table>
  </div>
 
- {/* Phân trang */}
  {!loading && filtered.length > 0 && (
- <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 bg-gray-50">
- <span className="text-xs text-gray-400">
- Hiển thị {Math.min((page - 1) * PAGE_SIZE + 1, filtered.length)}–{Math.min(page * PAGE_SIZE, filtered.length)} / {filtered.length} tài khoản
- </span>
- <div className="flex items-center gap-1">
- <button disabled={page <= 1} onClick={() => setPage(p => p - 1)}
- className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400
- hover:bg-white hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed
- transition-all border border-gray-200 bg-white">
- <ChevronLeft size={14} />
- </button>
- {Array.from({ length: totalPages }, (_, i) => i + 1)
- .filter(n => n === 1 || n === totalPages || Math.abs(n - page) <= 1)
- .reduce((acc, n, i, arr) => { if (i > 0 && n - arr[i - 1] > 1) acc.push('...'); acc.push(n); return acc }, [])
- .map((n, i) => n === '...'
- ? <span key={`d${i}`} className="px-1 text-gray-400 text-xs">···</span>
- : <button key={n} onClick={() => setPage(n)}
- className={`w-8 h-8 rounded-lg text-xs font-medium transition-all duration-150
- ${page === n ? 'bg-blue-600 text-white shadow-sm' : 'bg-white border border-gray-200 text-gray-500 hover:bg-gray-50'}`}>
- {n}
- </button>
- )
- }
- <button disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}
- className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400
- hover:bg-white hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed
- transition-all border border-gray-200 bg-white">
- <ChevronRight size={14} />
- </button>
- </div>
- </div>
+ <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} unit="tài khoản" onChange={setPage} />
  )}
  </div>
 
- </div>
- </main>
-
- {/* Modals */}
- <KhachHangModal open={modalOpen} onClose={() => setModalOpen(false)} editItem={editItem}
- onSaved={(msg) => { showToast(msg); fetchData() }} />
- <XemChiTietModal open={!!viewItem} item={viewItem} onClose={() => setViewItem(null)} onEdit={openEdit} />
- <XoaModal open={!!xoaItem} item={xoaItem} onClose={() => setXoaItem(null)} onConfirm={handleDelete} deleting={deleting} />
-
- {toast && <Toast msg={toast.msg} type={toast.type} onClose={() => setToast(null)} />}
- </div>
+ </AdminLayout>
  )
 }

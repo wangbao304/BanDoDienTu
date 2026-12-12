@@ -46,14 +46,14 @@ export default function DatLaiMatKhau() {
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center space-x-2 bg-gradient-to-r from-orange-500 to-cyan-500 text-white px-5 py-2.5 rounded-2xl shadow-lg">
+          <div className="inline-flex items-center space-x-2 bg-primary-600 text-white px-5 py-2.5 rounded-2xl shadow-lg">
             <Cpu className="w-5 h-5" />
             <span className="font-bold text-lg">TechParts</span>
           </div>
         </div>
 
         <div className="bg-white rounded-3xl shadow-xl overflow-hidden">
-          <div className="bg-gradient-to-r from-orange-500 to-cyan-500 p-6 text-white">
+          <div className="bg-primary-600 p-6 text-white">
             <h1 className="text-xl font-bold">🔐 Đặt lại mật khẩu</h1>
             <p className="text-white/80 text-sm mt-1">Tạo mật khẩu mới cho tài khoản của bạn</p>
           </div>
@@ -85,7 +85,7 @@ export default function DatLaiMatKhau() {
                       value={form.mat_khau_moi}
                       onChange={(e) => setForm((f) => ({ ...f, mat_khau_moi: e.target.value }))}
                       placeholder="Ít nhất 6 ký tự"
-                      className="w-full pl-10 pr-10 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100 transition-all"
+                      className="w-full pl-10 pr-10 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-100 transition-all"
                     />
                     <button
                       type="button"
@@ -124,7 +124,7 @@ export default function DatLaiMatKhau() {
                       className={`w-full pl-10 pr-4 py-3 border rounded-xl text-sm focus:outline-none transition-all ${
                         form.xac_nhan && form.xac_nhan !== form.mat_khau_moi
                           ? 'border-red-300 focus:border-red-400 focus:ring-2 focus:ring-red-100'
-                          : 'border-gray-200 focus:border-orange-400 focus:ring-2 focus:ring-orange-100'
+                          : 'border-gray-200 focus:border-primary-400 focus:ring-2 focus:ring-primary-100'
                       }`}
                     />
                   </div>
@@ -136,7 +136,7 @@ export default function DatLaiMatKhau() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-3.5 bg-gradient-to-r from-orange-500 to-cyan-500 text-white font-semibold rounded-xl hover:from-orange-600 hover:to-cyan-600 transition-all transform hover:scale-[1.02] shadow-lg disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none"
+                  className="w-full py-3.5 bg-primary-600 text-white font-semibold rounded-xl hover:bg-primary-700 transition-all transform hover:scale-[1.02] shadow-lg disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none"
                 >
                   {loading ? (
                     <span className="flex items-center justify-center space-x-2">

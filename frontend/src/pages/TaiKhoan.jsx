@@ -8,20 +8,18 @@ import {
 import Footer from '../components/Footer'
 import { useAuth } from '../context/AuthContext'
 import { donHangAPI } from '../services/api'
-
-function formatPrice(p) {
-  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(p)
-}
-function formatDate(d) {
-  return new Date(d).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-}
+import { formatDateTime, formatVND } from '../utils/format'
 
 const trangThaiConfig = {
+  cho_thanh_toan: { label: 'Chờ thanh toán', icon: Clock, color: 'bg-pink-100 text-pink-700 border-pink-200' },
   cho_xac_nhan: { label: 'Chờ xác nhận', icon: Clock,      color: 'bg-yellow-100 text-yellow-700 border-yellow-200' },
   dang_giao:    { label: 'Đang giao',    icon: Truck,      color: 'bg-blue-100 text-blue-700 border-blue-200'       },
   da_giao:      { label: 'Đã giao',      icon: CheckCheck, color: 'bg-green-100 text-green-700 border-green-200'    },
   huy:          { label: 'Đã hủy',       icon: XCircle,    color: 'bg-red-100 text-red-700 border-red-200'          },
 }
+
+// Khách chỉ hủy được khi shop chưa giao (khớp CO_THE_HUY ở backend)
+const CO_THE_HUY = ['cho_thanh_toan', 'cho_xac_nhan']
 
 // ── Avatar chữ cái đầu ───────────────────────────────────────────────────────
 function Avatar({ name, size = 'lg' }) {
@@ -30,7 +28,7 @@ function Avatar({ name, size = 'lg' }) {
     : '?'
   const sz = size === 'lg' ? 'w-20 h-20 text-2xl' : 'w-10 h-10 text-sm'
   return (
-    <div className={`${sz} bg-gradient-to-br from-orange-400 to-cyan-400 rounded-full flex items-center justify-center text-white font-bold flex-shrink-0`}>
+    <div className={`${sz} bg-primary-600 rounded-full flex items-center justify-center text-white font-bold flex-shrink-0`}>
       {initials}
     </div>
   )
@@ -71,7 +69,7 @@ function TabThongTin({ user, updateUser }) {
   return (
     <div className="space-y-6">
       {/* Profile header */}
-      <div className="bg-gradient-to-r from-orange-500 to-cyan-500 rounded-2xl p-6 text-white flex items-center gap-5">
+      <div className="bg-primary-600 rounded-2xl p-6 text-white flex items-center gap-5">
         <Avatar name={user.ho_ten} size="lg" />
         <div className="min-w-0">
           <h2 className="text-xl font-bold truncate">{user.ho_ten}</h2>
@@ -104,7 +102,7 @@ function TabThongTin({ user, updateUser }) {
         <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
           <h3 className="font-semibold text-gray-900">Thông tin cá nhân</h3>
           {editing && (
-            <span className="text-xs text-orange-600 font-medium">Đang chỉnh sửa...</span>
+            <span className="text-xs text-primary-600 font-medium">Đang chỉnh sửa...</span>
           )}
         </div>
 
@@ -124,7 +122,7 @@ function TabThongTin({ user, updateUser }) {
                     value={form[name]}
                     onChange={e => setForm(f => ({ ...f, [name]: e.target.value }))}
                     placeholder={placeholder}
-                    className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100 transition-all"
+                    className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-100 transition-all"
                   />
                 </div>
               </div>
@@ -149,7 +147,7 @@ function TabThongTin({ user, updateUser }) {
               <button
                 type="submit"
                 disabled={loading}
-                className="flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-orange-500 to-cyan-500 text-white font-medium rounded-full hover:from-orange-600 hover:to-cyan-600 transition-all disabled:opacity-60"
+                className="flex items-center gap-2 px-6 py-2.5 bg-primary-600 text-white font-medium rounded-full hover:bg-primary-700 transition-all disabled:opacity-60"
               >
                 <Save className="w-4 h-4" />
                 {loading ? 'Đang lưu...' : 'Lưu thay đổi'}
@@ -173,8 +171,8 @@ function TabThongTin({ user, updateUser }) {
               { label: 'Địa chỉ', value: user.dia_chi || '—', icon: MapPin },
             ].map(({ label, value, icon: Icon }) => (
               <div key={label} className="flex items-start gap-4 px-6 py-4">
-                <div className="w-8 h-8 bg-orange-50 rounded-lg flex items-center justify-center flex-shrink-0">
-                  <Icon className="w-4 h-4 text-orange-500" />
+                <div className="w-8 h-8 bg-primary-50 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <Icon className="w-4 h-4 text-primary-500" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs text-gray-400 mb-0.5">{label}</p>
@@ -183,12 +181,12 @@ function TabThongTin({ user, updateUser }) {
               </div>
             ))}
             <div className="flex items-start gap-4 px-6 py-4">
-              <div className="w-8 h-8 bg-orange-50 rounded-lg flex items-center justify-center flex-shrink-0">
-                <User className="w-4 h-4 text-orange-500" />
+              <div className="w-8 h-8 bg-primary-50 rounded-lg flex items-center justify-center flex-shrink-0">
+                <User className="w-4 h-4 text-primary-500" />
               </div>
               <div>
                 <p className="text-xs text-gray-400 mb-0.5">Vai trò</p>
-                <span className="inline-block px-2.5 py-0.5 bg-orange-100 text-orange-700 text-xs font-medium rounded-full capitalize">
+                <span className="inline-block px-2.5 py-0.5 bg-primary-100 text-primary-700 text-xs font-medium rounded-full capitalize">
                   {user.vai_tro}
                 </span>
               </div>
@@ -245,7 +243,7 @@ function TabMatKhau({ user, updateUser }) {
           onChange={e => setForm(f => ({ ...f, [name]: e.target.value }))}
           placeholder={placeholder}
           required
-          className="w-full pl-10 pr-10 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100 transition-all"
+          className="w-full pl-10 pr-10 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-100 transition-all"
         />
         <button type="button" onClick={() => setShow(s => ({ ...s, [name]: !s[name] }))}
           className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
@@ -297,7 +295,7 @@ function TabMatKhau({ user, updateUser }) {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 bg-gradient-to-r from-orange-500 to-cyan-500 text-white font-semibold rounded-xl hover:from-orange-600 hover:to-cyan-600 transition-all disabled:opacity-60"
+            className="w-full py-3 bg-primary-600 text-white font-semibold rounded-xl hover:bg-primary-700 transition-all disabled:opacity-60"
           >
             {loading ? 'Đang cập nhật...' : 'Cập nhật mật khẩu'}
           </button>
@@ -322,6 +320,20 @@ function TabDonHang({ userId }) {
       .finally(() => setLoading(false))
   }, [userId])
 
+  const [huyingId, setHuyingId] = useState(null)
+  const handleHuy = async (order) => {
+    if (!window.confirm(`Hủy đơn ${order.ma_don_hang}?`)) return
+    setHuyingId(order._id)
+    try {
+      const { data } = await donHangAPI.huy(order._id)
+      setOrders(list => list.map(o => (o._id === order._id ? { ...o, trang_thai: data.trang_thai } : o)))
+    } catch (err) {
+      alert(err.response?.data?.message || 'Không hủy được đơn. Vui lòng thử lại.')
+    } finally {
+      setHuyingId(null)
+    }
+  }
+
   if (loading) return (
     <div className="space-y-4">
       {[1,2,3].map(i => <div key={i} className="bg-white rounded-2xl h-24 animate-pulse shadow-sm border border-gray-100" />)}
@@ -334,7 +346,7 @@ function TabDonHang({ userId }) {
       <p className="text-lg font-semibold text-gray-500 mb-2">Chưa có đơn hàng nào</p>
       <p className="text-sm text-gray-400 mb-6">Hãy mua sắm và quay lại đây theo dõi đơn hàng của bạn</p>
       <button onClick={() => navigate('/san-pham')}
-        className="px-6 py-2.5 bg-gradient-to-r from-orange-500 to-cyan-500 text-white font-medium rounded-full text-sm">
+        className="px-6 py-2.5 bg-primary-600 text-white font-medium rounded-full text-sm">
         Xem sản phẩm
       </button>
     </div>
@@ -356,20 +368,20 @@ function TabDonHang({ userId }) {
               onClick={() => setExpanded(isOpen ? null : order._id)}
               className="w-full flex items-center gap-4 px-5 py-4 hover:bg-gray-50 transition-colors text-left"
             >
-              <div className="w-10 h-10 bg-orange-50 rounded-xl flex items-center justify-center flex-shrink-0">
-                <Package className="w-5 h-5 text-orange-500" />
+              <div className="w-10 h-10 bg-primary-50 rounded-xl flex items-center justify-center flex-shrink-0">
+                <Package className="w-5 h-5 text-primary-500" />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-gray-900 text-sm">{order.ma_don_hang}</p>
-                <p className="text-xs text-gray-400 mt-0.5">{formatDate(order.createdAt)}</p>
+                <p className="text-xs text-gray-400 mt-0.5">{formatDateTime(order.createdAt)}</p>
               </div>
               <div className="flex items-center gap-3">
                 <span className={`hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${cfg.color}`}>
                   <Icon className="w-3 h-3" />
                   {cfg.label}
                 </span>
-                <p className="font-bold text-orange-600 text-sm whitespace-nowrap">
-                  {formatPrice(order.tien_thanh_toan)}
+                <p className="font-bold text-primary-600 text-sm whitespace-nowrap">
+                  {formatVND(order.tien_thanh_toan)}
                 </p>
                 <ChevronRight className={`w-4 h-4 text-gray-400 transition-transform flex-shrink-0 ${isOpen ? 'rotate-90' : ''}`} />
               </div>
@@ -396,7 +408,7 @@ function TabDonHang({ userId }) {
                     <p className="text-xs text-gray-400 mb-1">Thanh toán</p>
                     <p className="text-sm text-gray-700 capitalize">{order.phuong_thuc_tt?.replace('_', ' ')}</p>
                     {order.giam_gia > 0 && (
-                      <p className="text-xs text-green-600 mt-1">Đã giảm: {formatPrice(order.giam_gia)}</p>
+                      <p className="text-xs text-green-600 mt-1">Đã giảm: {formatVND(order.giam_gia)}</p>
                     )}
                   </div>
                 </div>
@@ -410,10 +422,10 @@ function TabDonHang({ userId }) {
                         <p className="text-sm text-gray-900 truncate">
                           {ct.san_pham_id?.ten_san_pham || 'Sản phẩm'}
                         </p>
-                        <p className="text-xs text-gray-400">x{ct.so_luong} × {formatPrice(ct.don_gia)}</p>
+                        <p className="text-xs text-gray-400">x{ct.so_luong} × {formatVND(ct.don_gia)}</p>
                       </div>
                       <p className="text-sm font-semibold text-gray-900 ml-4">
-                        {formatPrice(ct.so_luong * ct.don_gia)}
+                        {formatVND(ct.so_luong * ct.don_gia)}
                       </p>
                     </div>
                   ))}
@@ -422,8 +434,18 @@ function TabDonHang({ userId }) {
                 {/* Tổng */}
                 <div className="mt-4 pt-3 border-t border-gray-100 flex justify-between items-center">
                   <p className="text-sm text-gray-500">Tổng thanh toán</p>
-                  <p className="text-lg font-bold text-orange-600">{formatPrice(order.tien_thanh_toan)}</p>
+                  <p className="text-lg font-bold text-primary-600">{formatVND(order.tien_thanh_toan)}</p>
                 </div>
+
+                {CO_THE_HUY.includes(order.trang_thai) && (
+                  <div className="mt-4 flex justify-end">
+                    <button onClick={() => handleHuy(order)} disabled={huyingId === order._id}
+                      className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-red-600 border border-red-200 rounded-full hover:bg-red-50 disabled:opacity-50 transition-colors">
+                      <XCircle className="w-4 h-4" />
+                      {huyingId === order._id ? 'Đang hủy...' : 'Hủy đơn'}
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -457,7 +479,7 @@ export default function TaiKhoan() {
   ]
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-cyan-50">
+    <div className="min-h-screen bg-gray-50">
       
 
       <div className="max-w-5xl mx-auto px-6 sm:px-8 lg:px-12 py-10">
@@ -482,7 +504,7 @@ export default function TaiKhoan() {
                   onClick={() => setTab(id)}
                   className={`w-full flex items-center gap-3 px-4 py-3.5 text-sm font-medium transition-colors border-l-2 ${
                     tab === id
-                      ? 'border-orange-500 bg-orange-50 text-orange-700'
+                      ? 'border-primary-500 bg-primary-50 text-primary-700'
                       : 'border-transparent text-gray-600 hover:bg-gray-50 hover:text-gray-900'
                   }`}
                 >

@@ -5,10 +5,7 @@ import Footer from '../components/Footer'
 import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
 import { donHangAPI, khuyenMaiAPI, momoAPI } from '../services/api'
-
-function formatPrice(price) {
-  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price)
-}
+import { formatVND } from '../utils/format'
 
 const PAYMENT_METHODS = [
   {
@@ -72,7 +69,7 @@ export default function Checkout() {
   const shippingFee = tongTien >= 500000 ? 0 : 30000
   const giamGia = coupon
     ? coupon.loai_giam === 'phan_tram'
-      ? Math.min(tongTien * (coupon.gia_tri_giam / 100), tongTien)
+      ? Math.round(Math.min(tongTien * (coupon.gia_tri_giam / 100), tongTien))
       : Math.min(coupon.gia_tri_giam, tongTien)
     : 0
   const finalTotal = tongTien + shippingFee - giamGia
@@ -83,7 +80,7 @@ export default function Checkout() {
     try {
       const res = await khuyenMaiAPI.kiemTra(maCode)
       if (tongTien < (res.data.gia_tri_toi_thieu || 0)) {
-        setCouponError(`Đơn tối thiểu ${formatPrice(res.data.gia_tri_toi_thieu)} để dùng mã này.`)
+        setCouponError(`Đơn tối thiểu ${formatVND(res.data.gia_tri_toi_thieu)} để dùng mã này.`)
         return
       }
       setCoupon(res.data)
@@ -92,16 +89,17 @@ export default function Checkout() {
     }
   }
 
+  // Chỉ gửi sản phẩm + số lượng + mã giảm giá: server tự tính lại giá và tổng tiền
+  const orderPayload = () => ({
+    nguoi_dung_id: user?._id || null,
+    dia_chi_giao: `${form.ho_ten} | ${form.so_dien_thoai} | ${form.dia_chi_giao}`,
+    phuong_thuc_tt: form.phuong_thuc_tt,
+    ma_khuyen_mai: coupon?.ma_khuyen_mai,
+    chi_tiet: items.map(i => ({ san_pham_id: i._id, so_luong: i.soLuong })),
+  })
+
   const handleSubmitNormal = async () => {
-    const payload = {
-      nguoi_dung_id: user?._id || null,
-      tong_tien: tongTien,
-      giam_gia: giamGia,
-      tien_thanh_toan: finalTotal,
-      dia_chi_giao: `${form.ho_ten} | ${form.so_dien_thoai} | ${form.dia_chi_giao}`,
-      phuong_thuc_tt: form.phuong_thuc_tt,
-      chi_tiet: items.map(i => ({ san_pham_id: i._id, so_luong: i.soLuong, don_gia: i.gia_ban })),
-    }
+    const payload = orderPayload()
     const res = await donHangAPI.create(payload)
     xoaGioHang()
     navigate('/dat-hang-thanh-cong', {
@@ -112,7 +110,7 @@ export default function Checkout() {
         hoTen: form.ho_ten,
         soDienThoai: form.so_dien_thoai,
         diaChiGiao: form.dia_chi_giao,
-        tongTien: finalTotal,
+        tongTien: res.data.tien_thanh_toan,
         soSanPham: items.length,
       },
     })
@@ -121,20 +119,7 @@ export default function Checkout() {
   const handleSubmitMomo = async () => {
     setMomoLoading(true)
     try {
-      const orderData = {
-        nguoi_dung_id: user?._id || null,
-        tong_tien: tongTien,
-        giam_gia: giamGia,
-        tien_thanh_toan: finalTotal,
-        dia_chi_giao: `${form.ho_ten} | ${form.so_dien_thoai} | ${form.dia_chi_giao}`,
-        phuong_thuc_tt: 'momo',
-        chi_tiet: items.map(i => ({ san_pham_id: i._id, so_luong: i.soLuong, don_gia: i.gia_ban })),
-      }
-      const res = await momoAPI.create({
-        amount: finalTotal,
-        orderInfo: `Thanh toán đơn hàng TechParts - ${form.ho_ten}`,
-        orderData,
-      })
+      const res = await momoAPI.create(orderPayload())
       window.location.href = res.data.payUrl
     } catch (err) {
       alert(err.response?.data?.message || 'Không thể kết nối MoMo. Vui lòng thử lại.')
@@ -173,7 +158,7 @@ export default function Checkout() {
   const isLoading = submitting || momoLoading
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-cyan-50">
+    <div className="min-h-screen bg-gray-50">
 
       {/* ── Mobile: Thanh tóm tắt đơn hàng sticky ── */}
       <div className="lg:hidden sticky top-0 z-20 bg-white border-b border-gray-200 shadow-sm">
@@ -182,17 +167,17 @@ export default function Checkout() {
           onClick={() => setSummaryOpen(v => !v)}
           className="w-full flex items-center justify-between px-4 py-3"
         >
-          <span className="flex items-center gap-2 text-sm font-medium text-orange-600">
+          <span className="flex items-center gap-2 text-sm font-medium text-primary-600">
             <ChevronDown
               size={16}
               className={`transition-transform duration-200 ${summaryOpen ? 'rotate-180' : ''}`}
             />
             {summaryOpen ? 'Ẩn' : 'Xem'} tóm tắt đơn hàng
-            <span className="bg-orange-100 text-orange-700 text-xs font-semibold px-2 py-0.5 rounded-full">
+            <span className="bg-primary-100 text-primary-700 text-xs font-semibold px-2 py-0.5 rounded-full">
               {items.length} sp
             </span>
           </span>
-          <span className="text-base font-bold text-gray-900">{formatPrice(finalTotal)}</span>
+          <span className="text-base font-bold text-gray-900">{formatVND(finalTotal)}</span>
         </button>
 
         {/* Panel mở rộng */}
@@ -209,14 +194,14 @@ export default function Checkout() {
                         : <div className="w-full h-full flex items-center justify-center text-gray-300 text-xl">📦</div>
                       }
                     </div>
-                    <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-orange-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                    <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-primary-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
                       {item.soLuong}
                     </span>
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-gray-900 truncate">{item.ten_san_pham}</p>
                   </div>
-                  <p className="text-sm font-semibold text-gray-900 flex-shrink-0">{formatPrice(item.gia_ban * item.soLuong)}</p>
+                  <p className="text-sm font-semibold text-gray-900 flex-shrink-0">{formatVND(item.gia_ban * item.soLuong)}</p>
                 </div>
               ))}
             </div>
@@ -225,15 +210,15 @@ export default function Checkout() {
             <form onSubmit={handleCoupon} className="flex gap-2 mt-3">
               <input type="text" value={maCode} onChange={e => setMaCode(e.target.value.toUpperCase())}
                 placeholder="Mã khuyến mãi"
-                className="flex-1 px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:border-orange-400 font-mono uppercase" />
-              <button type="submit" className="px-3 py-2 bg-orange-500 text-white text-sm rounded-lg hover:bg-orange-600 transition-colors">
+                className="flex-1 px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:border-primary-400 font-mono uppercase" />
+              <button type="submit" className="px-3 py-2 bg-primary-500 text-white text-sm rounded-lg hover:bg-primary-600 transition-colors">
                 <Percent className="w-4 h-4" />
               </button>
             </form>
             {coupon && (
               <p className="text-xs text-green-600 mt-1.5 flex items-center gap-1">
                 <CheckCircle size={12} />
-                {coupon.ten_khuyen_mai} — giảm {coupon.loai_giam === 'phan_tram' ? `${coupon.gia_tri_giam}%` : formatPrice(coupon.gia_tri_giam)}
+                {coupon.ten_khuyen_mai} — giảm {coupon.loai_giam === 'phan_tram' ? `${coupon.gia_tri_giam}%` : formatVND(coupon.gia_tri_giam)}
               </p>
             )}
             {couponError && <p className="text-xs text-red-500 mt-1.5">{couponError}</p>}
@@ -241,22 +226,22 @@ export default function Checkout() {
             {/* Tổng */}
             <div className="space-y-1.5 text-sm border-t pt-3 mt-3">
               <div className="flex justify-between text-gray-500">
-                <span>Tạm tính</span><span>{formatPrice(tongTien)}</span>
+                <span>Tạm tính</span><span>{formatVND(tongTien)}</span>
               </div>
               {giamGia > 0 && (
                 <div className="flex justify-between text-green-600">
-                  <span>Giảm giá</span><span>-{formatPrice(giamGia)}</span>
+                  <span>Giảm giá</span><span>-{formatVND(giamGia)}</span>
                 </div>
               )}
               <div className="flex justify-between text-gray-500">
                 <span>Vận chuyển</span>
                 <span className={shippingFee === 0 ? 'text-green-600 font-medium' : ''}>
-                  {shippingFee === 0 ? 'Miễn phí' : formatPrice(shippingFee)}
+                  {shippingFee === 0 ? 'Miễn phí' : formatVND(shippingFee)}
                 </span>
               </div>
               <div className="flex justify-between font-bold text-base pt-2 border-t">
                 <span>Tổng cộng</span>
-                <span className="text-orange-600">{formatPrice(finalTotal)}</span>
+                <span className="text-primary-600">{formatVND(finalTotal)}</span>
               </div>
             </div>
           </div>
@@ -264,7 +249,7 @@ export default function Checkout() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 py-6 sm:py-12">
-        <Link to="/gio-hang" className="flex items-center space-x-1 text-orange-600 hover:text-orange-700 font-medium mb-5 sm:mb-8">
+        <Link to="/gio-hang" className="flex items-center space-x-1 text-primary-600 hover:text-primary-700 font-medium mb-5 sm:mb-8">
           <ChevronLeft className="w-4 h-4" />
           <span>Quay lại giỏ hàng</span>
         </Link>
@@ -310,7 +295,7 @@ export default function Checkout() {
                       onChange={e => setForm(f => ({ ...f, [name]: e.target.value }))}
                       placeholder={placeholder}
                       className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm
-                        focus:outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100 transition-all"
+                        focus:outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-100 transition-all"
                     />
                   </div>
                 ))}
@@ -382,8 +367,8 @@ export default function Checkout() {
               className={`w-full py-4 text-white font-semibold rounded-full transition-all transform shadow-lg
                 disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none
                 ${form.phuong_thuc_tt === 'momo'
-                  ? 'bg-gradient-to-r from-[#ae2070] to-[#d63384] hover:from-[#9d1461] hover:to-[#c02d75] hover:scale-105'
-                  : 'bg-gradient-to-r from-orange-500 to-cyan-500 hover:from-orange-600 hover:to-cyan-600 hover:scale-105'
+                  ? 'bg-[#ae2070] hover:bg-[#9d1461] hover:scale-105'
+                  : 'bg-primary-600 hover:bg-primary-700 hover:scale-105'
                 }`}>
               {isLoading
                 ? (
@@ -393,8 +378,8 @@ export default function Checkout() {
                   </span>
                 )
                 : form.phuong_thuc_tt === 'momo'
-                  ? `Thanh toán MoMo — ${formatPrice(finalTotal)}`
-                  : `Đặt hàng — ${formatPrice(finalTotal)}`
+                  ? `Thanh toán MoMo — ${formatVND(finalTotal)}`
+                  : `Đặt hàng — ${formatVND(finalTotal)}`
               }
             </button>
           </form>
@@ -416,7 +401,7 @@ export default function Checkout() {
                       <p className="text-sm font-medium text-gray-900 truncate">{item.ten_san_pham}</p>
                       <p className="text-xs text-gray-500">x{item.soLuong}</p>
                     </div>
-                    <p className="text-sm font-semibold text-gray-900 ml-2">{formatPrice(item.gia_ban * item.soLuong)}</p>
+                    <p className="text-sm font-semibold text-gray-900 ml-2">{formatVND(item.gia_ban * item.soLuong)}</p>
                   </div>
                 ))}
               </div>
@@ -427,16 +412,16 @@ export default function Checkout() {
                   <input type="text" value={maCode} onChange={e => setMaCode(e.target.value.toUpperCase())}
                     placeholder="Mã khuyến mãi"
                     className="flex-1 px-3 py-2 text-sm border border-gray-200 rounded-lg
-                      focus:outline-none focus:border-orange-400 font-mono uppercase" />
+                      focus:outline-none focus:border-primary-400 font-mono uppercase" />
                   <button type="submit"
-                    className="px-3 py-2 bg-orange-500 text-white text-sm rounded-lg hover:bg-orange-600 transition-colors">
+                    className="px-3 py-2 bg-primary-500 text-white text-sm rounded-lg hover:bg-primary-600 transition-colors">
                     <Percent className="w-4 h-4" />
                   </button>
                 </form>
                 {coupon && (
                   <p className="text-xs text-green-600 mt-1.5 flex items-center gap-1">
                     <CheckCircle size={12} />
-                    {coupon.ten_khuyen_mai} — giảm {coupon.loai_giam === 'phan_tram' ? `${coupon.gia_tri_giam}%` : formatPrice(coupon.gia_tri_giam)}
+                    {coupon.ten_khuyen_mai} — giảm {coupon.loai_giam === 'phan_tram' ? `${coupon.gia_tri_giam}%` : formatVND(coupon.gia_tri_giam)}
                   </p>
                 )}
                 {couponError && <p className="text-xs text-red-500 mt-1.5">{couponError}</p>}
@@ -445,23 +430,23 @@ export default function Checkout() {
               {/* Tổng */}
               <div className="space-y-2 text-sm border-t pt-4">
                 <div className="flex justify-between text-gray-600">
-                  <span>Tạm tính</span><span>{formatPrice(tongTien)}</span>
+                  <span>Tạm tính</span><span>{formatVND(tongTien)}</span>
                 </div>
                 {giamGia > 0 && (
                   <div className="flex justify-between text-green-600">
-                    <span>Giảm giá</span><span>-{formatPrice(giamGia)}</span>
+                    <span>Giảm giá</span><span>-{formatVND(giamGia)}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-gray-600">
                   <span>Vận chuyển</span>
                   <span className={shippingFee === 0 ? 'text-green-600 font-medium' : ''}>
-                    {shippingFee === 0 ? 'Miễn phí' : formatPrice(shippingFee)}
+                    {shippingFee === 0 ? 'Miễn phí' : formatVND(shippingFee)}
                   </span>
                 </div>
                 <div className="flex justify-between font-bold text-lg pt-2 border-t">
                   <span>Tổng cộng</span>
-                  <span className={form.phuong_thuc_tt === 'momo' ? 'text-[#ae2070]' : 'text-orange-600'}>
-                    {formatPrice(finalTotal)}
+                  <span className={form.phuong_thuc_tt === 'momo' ? 'text-[#ae2070]' : 'text-primary-600'}>
+                    {formatVND(finalTotal)}
                   </span>
                 </div>
               </div>

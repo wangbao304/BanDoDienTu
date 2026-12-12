@@ -3,42 +3,16 @@ import {
  Send, FileBarChart2, Clock, CheckCircle2, AlertCircle,
  ChevronDown, X, AlertTriangle, RefreshCw, Plus
 } from 'lucide-react'
-import NhanVienSidebar from '../../components/admin/NhanVienSidebar'
-import AdminTopbar from '../../components/admin/AdminTopbar'
+import AdminLayout from '../../components/admin/AdminLayout'
+import { useToast } from '../../components/admin/Toast'
+import { LOAI_OPTS, MUC_DO_OPTS, TRANG_THAI_BAO_CAO, getBadge } from '../../constants/baoCao'
 import api from '../../services/api'
 import { useAuth } from '../../context/AuthContext'
+import { formatDateTime } from '../../utils/format'
 
-const LOAI_OPTS = [
- { value: 'su_co', label: 'Sự cố', color: '#ef4444', bg: '#fef2f2', border: '#fecaca' },
- { value: 'de_xuat', label: 'Đề xuất', color: '#16a34a', bg: '#f0fdf4', border: '#bbf7d0' },
- { value: 'cap_nhat', label: 'Cập nhật', color: '#2563eb', bg: '#eff4ff', border: '#bfdbfe' },
- { value: 'khac', label: 'Khác', color: '#6b7280', bg: '#f9fafb', border: '#e5e7eb' },
-]
-const MUC_DO_OPTS = [
- { value: 'thap', label: 'Thấp', color: '#16a34a', bg: '#f0fdf4' },
- { value: 'trung', label: 'Trung bình', color: '#ca8a04', bg: '#fef9c3' },
- { value: 'cao', label: 'Cao', color: '#ea580c', bg: '#fff7ed' },
- { value: 'khan_cap', label: 'Khẩn cấp', color: '#dc2626', bg: '#fef2f2' },
-]
-const TRANG_THAI_CFG = {
- cho_doc: { label: 'Chờ đọc', color: '#ca8a04', bg: '#fef9c3', icon: Clock },
- da_doc: { label: 'Đã đọc', color: '#2563eb', bg: '#eff4ff', icon: CheckCircle2 },
- da_xu_ly: { label: 'Đã xử lý', color: '#16a34a', bg: '#f0fdf4', icon: CheckCircle2 },
-}
-
-function getBadge(cfg, value) {
- const c = cfg.find(o => o.value === value)
- if (!c) return null
- return (
- <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium"
- style={{ background: c.bg, color: c.color }}>
- {c.label}
- </span>
- )
-}
 
 function StatusBadge({ trang_thai }) {
- const cfg = TRANG_THAI_CFG[trang_thai] || TRANG_THAI_CFG.cho_doc
+ const cfg = TRANG_THAI_BAO_CAO[trang_thai] || TRANG_THAI_BAO_CAO.cho_doc
  const Icon = cfg.icon
  return (
  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium"
@@ -46,12 +20,6 @@ function StatusBadge({ trang_thai }) {
  <Icon size={11} /> {cfg.label}
  </span>
  )
-}
-
-function fmtDate(str) {
- if (!str) return '—'
- const d = new Date(str)
- return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
 /* ─── Form gửi báo cáo ─── */
@@ -225,9 +193,9 @@ function BaoCaoModal({ item, onClose }) {
  </>
  )}
 
- <div className="text-[11px] text-gray-400">Gửi lúc: {fmtDate(item.createdAt)}</div>
+ <div className="text-[11px] text-gray-400">Gửi lúc: {formatDateTime(item.createdAt)}</div>
  {item.updatedAt !== item.createdAt && (
- <div className="text-[11px] text-gray-400">Cập nhật: {fmtDate(item.updatedAt)}</div>
+ <div className="text-[11px] text-gray-400">Cập nhật: {formatDateTime(item.updatedAt)}</div>
  )}
  </div>
  </div>
@@ -244,29 +212,20 @@ export default function NhanVienBaoCao() {
  const [filterTT, setFilterTT] = useState('')
  const [viewItem, setViewItem] = useState(null)
  const [sentFlash, setSentFlash] = useState(false)
+ const { toast, showToast } = useToast()
 
- // Mock data khi chưa đăng nhập hoặc API chưa sẵn sàng
- const MOCK_REPORTS = [
- { _id: '1', tieu_de: 'Máy tính bàn kho bị lỗi', loai: 'su_co', muc_do: 'cao', trang_thai: 'da_xu_ly', noi_dung: 'Máy tính tại khu vực kho A bị treo liên tục từ sáng sớm, ảnh hưởng đến việc nhập kho.', phan_hoi: 'Đã liên hệ IT xử lý, máy đã được thay thế.', createdAt: new Date(Date.now() - 2*24*3600000).toISOString(), updatedAt: new Date(Date.now() - 1*24*3600000).toISOString() },
- { _id: '2', tieu_de: 'Đề xuất thêm máy quét mã vạch', loai: 'de_xuat', muc_do: 'trung', trang_thai: 'da_doc', noi_dung: 'Hiện tại chỉ có 1 máy quét cho toàn kho, thường xuyên phải chờ đợi, đề xuất mua thêm 2 máy.', phan_hoi: '', createdAt: new Date(Date.now() - 5*24*3600000).toISOString(), updatedAt: new Date(Date.now() - 5*24*3600000).toISOString() },
- { _id: '3', tieu_de: 'Hàng tồn kho không khớp hệ thống', loai: 'su_co', muc_do: 'khan_cap', trang_thai: 'cho_doc', noi_dung: 'Kiểm tra thực tế phát hiện lệch 15 sản phẩm tai nghe Sony so với hệ thống.', phan_hoi: '', createdAt: new Date(Date.now() - 30*60000).toISOString(), updatedAt: new Date(Date.now() - 30*60000).toISOString() },
- ]
 
  const fetchReports = useCallback(async () => {
  setLoading(true)
  try {
- if (user?._id) {
  const res = await api.get(`/bao-cao/cua-toi/${user._id}`)
  setReports(Array.isArray(res.data) ? res.data : [])
- } else {
- setReports(MOCK_REPORTS)
- }
  } catch {
- setReports(MOCK_REPORTS)
+ showToast('Không thể tải lịch sử báo cáo', 'error')
  } finally {
  setLoading(false)
  }
- }, [user?._id])
+ }, [user._id, showToast])
 
  useEffect(() => {
  if (tab === 'lich-su') fetchReports()
@@ -287,11 +246,10 @@ export default function NhanVienBaoCao() {
  }
 
  return (
- <div className="admin-layout flex h-screen overflow-hidden text-gray-800 bg-[#f8f9fc] transition-colors duration-200" style={{ fontFamily: "'Inter', sans-serif" }}>
- <NhanVienSidebar />
- <main className="flex-1 flex flex-col overflow-hidden">
- <AdminTopbar />
- <div className="flex-1 overflow-y-auto px-6 py-[22px]">
+ <AdminLayout role="staff" overlay={<>
+ {viewItem && <BaoCaoModal item={viewItem} onClose={() => setViewItem(null)} />}
+ {toast}
+ </>}>
 
  {/* Header */}
  <div className="flex items-center gap-2.5 mb-5 animate-slide-up">
@@ -416,7 +374,7 @@ export default function NhanVienBaoCao() {
  <td className="px-4 py-3">{getBadge(LOAI_OPTS, r.loai)}</td>
  <td className="px-4 py-3">{getBadge(MUC_DO_OPTS, r.muc_do)}</td>
  <td className="px-4 py-3"><StatusBadge trang_thai={r.trang_thai} /></td>
- <td className="px-4 py-3 text-[11px] text-gray-500">{fmtDate(r.createdAt)}</td>
+ <td className="px-4 py-3 text-[11px] text-gray-500">{formatDateTime(r.createdAt)}</td>
  <td className="px-4 py-3">
  <button className="text-[11px] text-indigo-600 hover:underline font-medium">
  Xem
@@ -430,10 +388,6 @@ export default function NhanVienBaoCao() {
  </div>
  </div>
  )}
- </div>
- </main>
-
- {viewItem && <BaoCaoModal item={viewItem} onClose={() => setViewItem(null)} />}
- </div>
+ </AdminLayout>
  )
 }

@@ -82,7 +82,7 @@ export default function AdminTopbar() {
             onClick={() => setMenuOpen(v => !v)}
             className="flex items-center gap-1.5 hover:opacity-80 transition-opacity"
           >
-            <div className="w-[34px] h-[34px] rounded-full bg-gradient-to-br from-orange-400 to-cyan-400 flex items-center justify-center text-xs font-semibold text-white">
+            <div className="w-[34px] h-[34px] rounded-full bg-primary-600 flex items-center justify-center text-xs font-semibold text-white">
               {initials}
             </div>
             <ChevronDown size={13} className={`hidden md:block text-gray-400 transition-transform duration-200 ${menuOpen ? 'rotate-180' : ''}`} />

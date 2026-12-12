@@ -3,31 +3,17 @@ import { Tag, Copy, Check, Clock, Percent, BadgePercent, Zap, ChevronRight, Shop
 import { Link } from 'react-router-dom'
 import Footer from '../components/Footer'
 import { khuyenMaiAPI } from '../services/api'
-
-function formatPrice(price) {
-  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price)
-}
-
-function formatDate(d) {
-  return new Date(d).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
-}
+import { formatDate, formatVND } from '../utils/format'
 
 function isExpiringSoon(dateStr) {
   const diff = new Date(dateStr) - new Date()
   return diff > 0 && diff < 7 * 24 * 60 * 60 * 1000 // còn dưới 7 ngày
 }
 
-const cardGradients = [
-  { bg: 'from-orange-500 to-red-500', light: 'bg-orange-50 border-orange-200', badge: 'bg-orange-100 text-orange-700' },
-  { bg: 'from-cyan-500 to-blue-500', light: 'bg-cyan-50 border-cyan-200', badge: 'bg-cyan-100 text-cyan-700' },
-  { bg: 'from-purple-500 to-pink-500', light: 'bg-purple-50 border-purple-200', badge: 'bg-purple-100 text-purple-700' },
-  { bg: 'from-green-500 to-teal-500', light: 'bg-green-50 border-green-200', badge: 'bg-green-100 text-green-700' },
-]
 
 // ── Coupon Card ──────────────────────────────────────────────────────────────
-function CouponCard({ km, idx }) {
+function CouponCard({ km }) {
   const [copied, setCopied] = useState(false)
-  const style = cardGradients[idx % cardGradients.length]
   const expiring = isExpiringSoon(km.ngay_ket_thuc)
 
   const handleCopy = () => {
@@ -37,9 +23,9 @@ function CouponCard({ km, idx }) {
   }
 
   return (
-    <div className={`bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-xl transition-all duration-300 hover:scale-[1.02] border ${style.light}`}>
+    <div className={`bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-xl transition-all duration-300 hover:scale-[1.02] border border-primary-200`}>
       {/* Top band */}
-      <div className={`bg-gradient-to-r ${style.bg} px-6 py-5 text-white relative overflow-hidden`}>
+      <div className={`bg-primary-600 px-6 py-5 text-white relative overflow-hidden`}>
         {/* decorative circles */}
         <div className="absolute -right-6 -top-6 w-24 h-24 bg-white/10 rounded-full" />
         <div className="absolute -right-2 -bottom-4 w-16 h-16 bg-white/10 rounded-full" />
@@ -60,7 +46,7 @@ function CouponCard({ km, idx }) {
             <p className="text-3xl font-black">
               {km.loai_giam === 'phan_tram'
                 ? `${km.gia_tri_giam}%`
-                : formatPrice(km.gia_tri_giam)}
+                : formatVND(km.gia_tri_giam)}
             </p>
             <p className="text-white/80 text-sm mt-1">{km.ten_khuyen_mai}</p>
           </div>
@@ -74,9 +60,9 @@ function CouponCard({ km, idx }) {
 
       {/* Dashed separator */}
       <div className="relative flex items-center px-4">
-        <div className="w-5 h-5 bg-orange-50 rounded-full border border-gray-100 flex-shrink-0 -ml-2.5" />
+        <div className="w-5 h-5 bg-primary-50 rounded-full border border-gray-100 flex-shrink-0 -ml-2.5" />
         <div className="flex-1 border-t-2 border-dashed border-gray-200 mx-1" />
-        <div className="w-5 h-5 bg-orange-50 rounded-full border border-gray-100 flex-shrink-0 -mr-2.5" />
+        <div className="w-5 h-5 bg-primary-50 rounded-full border border-gray-100 flex-shrink-0 -mr-2.5" />
       </div>
 
       {/* Bottom info */}
@@ -84,7 +70,7 @@ function CouponCard({ km, idx }) {
         {km.gia_tri_toi_thieu > 0 && (
           <p className="text-xs text-gray-500 flex items-center space-x-1.5">
             <ShoppingCart className="w-3.5 h-3.5 text-gray-400" />
-            <span>Đơn tối thiểu <span className="font-semibold text-gray-700">{formatPrice(km.gia_tri_toi_thieu)}</span></span>
+            <span>Đơn tối thiểu <span className="font-semibold text-gray-700">{formatVND(km.gia_tri_toi_thieu)}</span></span>
           </p>
         )}
         <p className="text-xs text-gray-500 flex items-center space-x-1.5">
@@ -104,7 +90,7 @@ function CouponCard({ km, idx }) {
             className={`flex items-center space-x-1.5 px-4 py-2.5 rounded-xl font-medium text-sm transition-all ${
               copied
                 ? 'bg-green-500 text-white'
-                : `bg-gradient-to-r ${style.bg} text-white hover:shadow-md hover:scale-105`
+                : 'bg-primary-600 text-white hover:bg-primary-700 hover:shadow-md hover:scale-105'
             }`}
           >
             {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
@@ -114,7 +100,7 @@ function CouponCard({ km, idx }) {
 
         <Link
           to="/san-pham"
-          className="flex items-center justify-center space-x-1.5 w-full py-2.5 border border-gray-200 rounded-xl text-sm text-gray-600 hover:border-orange-300 hover:text-orange-600 transition-colors mt-1"
+          className="flex items-center justify-center space-x-1.5 w-full py-2.5 border border-gray-200 rounded-xl text-sm text-gray-600 hover:border-primary-300 hover:text-primary-600 transition-colors mt-1"
         >
           <span>Mua sắm ngay</span>
           <ChevronRight className="w-3.5 h-3.5" />
@@ -157,9 +143,9 @@ function CheckCouponWidget() {
   }
 
   return (
-    <div className="bg-gradient-to-br from-gray-900 to-gray-800 rounded-3xl p-8 text-white">
+    <div className="bg-gray-900 rounded-3xl p-8 text-white">
       <div className="max-w-xl mx-auto text-center">
-        <div className="w-16 h-16 bg-gradient-to-br from-orange-400 to-cyan-400 rounded-2xl flex items-center justify-center mx-auto mb-4">
+        <div className="w-16 h-16 bg-primary-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
           <BadgePercent className="w-8 h-8" />
         </div>
         <h2 className="text-2xl font-bold mb-2">Kiểm tra mã khuyến mãi</h2>
@@ -171,12 +157,12 @@ function CheckCouponWidget() {
             value={code}
             onChange={(e) => { setCode(e.target.value.toUpperCase()); setResult(null); setError('') }}
             placeholder="Nhập mã (VD: GIAM10)"
-            className="flex-1 px-5 py-3.5 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/40 font-mono text-sm focus:outline-none focus:border-orange-400 focus:bg-white/15 transition-all"
+            className="flex-1 px-5 py-3.5 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/40 font-mono text-sm focus:outline-none focus:border-primary-400 focus:bg-white/15 transition-all"
           />
           <button
             type="submit"
             disabled={loading || !code.trim()}
-            className="px-6 py-3.5 bg-gradient-to-r from-orange-500 to-cyan-500 text-white font-semibold rounded-xl hover:from-orange-600 hover:to-cyan-600 transition-all disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+            className="px-6 py-3.5 bg-primary-600 text-white font-semibold rounded-xl hover:bg-primary-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
           >
             {loading ? (
               <svg className="animate-spin w-5 h-5" viewBox="0 0 24 24" fill="none">
@@ -198,10 +184,10 @@ function CheckCouponWidget() {
                 <p className="text-2xl font-black text-green-300 my-1">
                   Giảm {result.loai_giam === 'phan_tram'
                     ? `${result.gia_tri_giam}%`
-                    : formatPrice(result.gia_tri_giam)}
+                    : formatVND(result.gia_tri_giam)}
                 </p>
                 {result.gia_tri_toi_thieu > 0 && (
-                  <p className="text-gray-400 text-xs">Đơn tối thiểu: {formatPrice(result.gia_tri_toi_thieu)}</p>
+                  <p className="text-gray-400 text-xs">Đơn tối thiểu: {formatVND(result.gia_tri_toi_thieu)}</p>
                 )}
                 <p className="text-gray-400 text-xs mt-1">HSD: {formatDate(result.ngay_ket_thuc)}</p>
               </div>
@@ -241,11 +227,11 @@ export default function KhuyenMai() {
   }, [])
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-cyan-50">
+    <div className="min-h-screen bg-gray-50">
       
 
       {/* Hero banner */}
-      <section className="relative overflow-hidden bg-gradient-to-r from-orange-600 via-red-500 to-cyan-600 py-10 sm:py-16 lg:py-24">
+      <section className="relative overflow-hidden bg-primary-600 py-10 sm:py-16 lg:py-24">
         <div className="absolute inset-0 opacity-10">
           <div className="absolute top-4 left-10 w-40 h-40 bg-white rounded-full" />
           <div className="absolute bottom-4 right-10 w-60 h-60 bg-white rounded-full" />
@@ -256,7 +242,7 @@ export default function KhuyenMai() {
             <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             <span>Ưu đãi đang diễn ra</span>
           </div>
-          <h1 className="text-3xl sm:text-5xl lg:text-7xl font-black mb-3 sm:mb-4 text-display leading-tight">
+          <h1 className="text-3xl sm:text-5xl lg:text-7xl font-bold mb-3 sm:mb-4 leading-tight">
             Khuyến Mãi
           </h1>
           <p className="text-sm sm:text-xl text-white/80 max-w-2xl mx-auto mb-6 sm:mb-8">
@@ -265,7 +251,7 @@ export default function KhuyenMai() {
           <div className="flex flex-wrap justify-center gap-3">
             <Link
               to="/san-pham"
-              className="px-6 sm:px-8 py-3 sm:py-3.5 bg-white text-orange-600 font-bold rounded-full hover:bg-gray-50 transition-all hover:scale-105 shadow-xl flex items-center space-x-2 text-sm sm:text-base"
+              className="px-6 sm:px-8 py-3 sm:py-3.5 bg-white text-primary-600 font-bold rounded-full hover:bg-gray-50 transition-all hover:scale-105 shadow-xl flex items-center space-x-2 text-sm sm:text-base"
             >
               <ShoppingCart className="w-4 h-4 sm:w-5 sm:h-5" />
               <span>Mua sắm ngay</span>
@@ -286,7 +272,7 @@ export default function KhuyenMai() {
         {/* Hướng dẫn sử dụng */}
         <section>
           <h2 className="text-2xl font-bold text-gray-900 mb-6 flex items-center space-x-2">
-            <Zap className="w-5 h-5 text-orange-500" />
+            <Zap className="w-5 h-5 text-primary-500" />
             <span>Cách sử dụng mã giảm giá</span>
           </h2>
           <div className="grid sm:grid-cols-3 gap-5">
@@ -296,7 +282,7 @@ export default function KhuyenMai() {
               { step: '03', icon: Check, title: 'Áp dụng khi thanh toán', desc: 'Dán mã vào ô coupon ở trang thanh toán để được giảm giá' },
             ].map(({ step, icon: Icon, title, desc }) => (
               <div key={step} className="bg-white rounded-2xl p-6 shadow-lg flex items-start space-x-4">
-                <div className="w-12 h-12 bg-gradient-to-br from-orange-400 to-cyan-400 rounded-xl flex items-center justify-center flex-shrink-0 text-white font-black text-sm">
+                <div className="w-12 h-12 bg-primary-600 rounded-xl flex items-center justify-center flex-shrink-0 text-white font-black text-sm">
                   {step}
                 </div>
                 <div>
@@ -312,10 +298,10 @@ export default function KhuyenMai() {
         <section id="danh-sach">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-2xl font-bold text-gray-900 flex items-center space-x-2">
-              <Tag className="w-5 h-5 text-orange-500" />
+              <Tag className="w-5 h-5 text-primary-500" />
               <span>Mã giảm giá hiện có</span>
               {!loading && (
-                <span className="ml-2 px-2.5 py-0.5 bg-orange-100 text-orange-700 text-sm font-semibold rounded-full">
+                <span className="ml-2 px-2.5 py-0.5 bg-primary-100 text-primary-700 text-sm font-semibold rounded-full">
                   {coupons.length}
                 </span>
               )}
@@ -336,8 +322,8 @@ export default function KhuyenMai() {
             </div>
           ) : (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {coupons.map((km, idx) => (
-                <CouponCard key={km._id} km={km} idx={idx} />
+              {coupons.map((km) => (
+                <CouponCard key={km._id} km={km} />
               ))}
             </div>
           )}

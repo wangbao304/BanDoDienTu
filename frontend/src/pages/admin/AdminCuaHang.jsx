@@ -3,7 +3,7 @@ import {
  Store, Image, Layout, Search, Share2, Save, Plus, Trash2, CheckCircle,
  Globe, Phone, Mail, MapPin, Facebook, Instagram, Youtube, Twitter,
  ChevronUp, ChevronDown, Eye, EyeOff, ToggleLeft, ToggleRight, Upload,
- Palette, Star, Grid, List, ShoppingBag, Package, Tag, AlertCircle
+ Palette, Star, Grid, ShoppingBag, Package, Tag, AlertCircle
 } from 'lucide-react'
 import AdminSidebar from '../../components/admin/AdminSidebar'
 import AdminTopbar from '../../components/admin/AdminTopbar'
@@ -28,7 +28,6 @@ const INIT_LAYOUT = [
  { id: 'flash_sale', label: 'Flash Sale', enabled: true, locked: false },
  { id: 'new_products', label: 'Sản phẩm mới', enabled: true, locked: false },
  { id: 'bestseller', label: 'Bán chạy nhất', enabled: true, locked: false },
- { id: 'blog_section', label: 'Bài viết nổi bật', enabled: false, locked: false },
  { id: 'brand_logos', label: 'Thương hiệu đối tác', enabled: false, locked: false },
 ]
 
@@ -152,7 +151,7 @@ function TabBanner({ banners, setBanners }) {
  <p className="text-sm text-gray-500">{banners.length} banner · Kéo thả để sắp xếp thứ tự hiển thị</p>
  <button onClick={addBanner}
  className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-white rounded-xl hover:opacity-90 transition-all"
- style={{ background: 'linear-gradient(135deg,#2563eb,#1d4ed8)' }}>
+ style={{ background: '#2563eb' }}>
  <Plus size={14} />Thêm banner
  </button>
  </div>
@@ -226,7 +225,7 @@ function TabLayout({ sections, setSections }) {
  })
  }
 
- const ICONS = { hero: Star, featured_cats: Grid, flash_sale: Tag, new_products: Package, bestseller: ShoppingBag, blog_section: List, brand_logos: Globe }
+ const ICONS = { hero: Star, featured_cats: Grid, flash_sale: Tag, new_products: Package, bestseller: ShoppingBag, brand_logos: Globe }
 
  return (
  <div className="space-y-4">
@@ -443,7 +442,7 @@ export default function AdminCuaHang() {
  </div>
  <button onClick={handleSave} disabled={saving}
  className="flex items-center gap-2 px-4 py-2 text-white text-sm font-medium rounded-xl shadow hover:opacity-90 transition-all disabled:opacity-70"
- style={{ background: 'linear-gradient(135deg,#2563eb,#1d4ed8)' }}>
+ style={{ background: '#2563eb' }}>
  <Save size={15} />
  {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
  </button>

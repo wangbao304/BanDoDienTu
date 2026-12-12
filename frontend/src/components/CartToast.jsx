@@ -10,10 +10,10 @@ export default function CartToast() {
     <div className="fixed bottom-6 right-6 z-[9999] animate-slide-in-right">
       <div className="bg-white rounded-2xl shadow-2xl border border-gray-100 p-4 flex items-center gap-3 min-w-[280px] max-w-[340px]">
         {/* Ảnh sản phẩm */}
-        <div className="w-12 h-12 rounded-xl overflow-hidden bg-orange-50 flex-shrink-0 flex items-center justify-center">
+        <div className="w-12 h-12 rounded-xl overflow-hidden bg-primary-50 flex-shrink-0 flex items-center justify-center">
           {cartToast.hinh_anh
             ? <img src={cartToast.hinh_anh} alt="" className="w-full h-full object-cover" />
-            : <Package size={20} className="text-orange-400" />}
+            : <Package size={20} className="text-primary-400" />}
         </div>
 
         {/* Nội dung */}
@@ -28,7 +28,7 @@ export default function CartToast() {
         {/* Nút xem giỏ */}
         <Link to="/gio-hang"
           className="flex-shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold text-white whitespace-nowrap"
-          style={{ background: 'linear-gradient(135deg,#f97316,#06b6d4)' }}>
+          style={{ background: '#2563eb' }}>
           <ShoppingCart size={12} />
           <span>{tongSoLuong}</span>
         </Link>

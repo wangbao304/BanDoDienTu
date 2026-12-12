@@ -5,7 +5,6 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { CartProvider } from './context/CartContext'
 import { AuthProvider } from './context/AuthContext'
-import { PostsProvider } from './context/PostsContext'
 import { ThemeProvider } from './context/ThemeContext'
 import AuthModal from './components/AuthModal'
 import ScrollToTop from './components/ScrollToTop'
@@ -18,16 +17,14 @@ createRoot(document.getElementById('root')).render(
     <BrowserRouter>
       <ThemeProvider>
         <AuthProvider>
-          <PostsProvider>
-            <CartProvider>
-              <ScrollToTop />
-              <App />
-              <AuthModal />
-              <CartToast />
-              <Analytics />
-              <SpeedInsights />
-            </CartProvider>
-          </PostsProvider>
+          <CartProvider>
+            <ScrollToTop />
+            <App />
+            <AuthModal />
+            <CartToast />
+            <Analytics />
+            <SpeedInsights />
+          </CartProvider>
         </AuthProvider>
       </ThemeProvider>
     </BrowserRouter>

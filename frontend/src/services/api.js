@@ -49,6 +49,7 @@ export const donHangAPI = {
   getById: (id) => api.get(`/don-hang/${id}`, { skipAuthModal: true }),
   create: (data) => api.post('/don-hang', data),
   updateTrangThai: (id, data) => api.put(`/don-hang/${id}/trang-thai`, data, { skipAuthModal: true }),
+  huy: (id) => api.put(`/don-hang/${id}/huy`),
 }
 
 export const khuyenMaiAPI = {
@@ -87,20 +88,9 @@ export const adminAPI = {
   delete: (url, config) => api.delete(url, { ...config, skipAuthModal: true }),
 }
 
-export const postAPI = {
-  getAll: (params) => api.get('/posts', { params }),
-  getById: (id) => api.get(`/posts/${id}`),
-  create: (data) => api.post('/posts', data, { skipAuthModal: true }),
-  update: (id, data) => api.put(`/posts/${id}`, data, { skipAuthModal: true }),
-  delete: (id) => api.delete(`/posts/${id}`, { skipAuthModal: true }),
-  like: (id) => api.put(`/posts/${id}/like`, {}),
-  addComment: (id, text) => api.post(`/posts/${id}/comment`, { text }),
-  deleteComment: (id, commentId) => api.delete(`/posts/${id}/comment/${commentId}`, { skipAuthModal: true }),
-  getAllComments: () => api.get('/posts/admin/all-comments', { skipAuthModal: true }),
-}
-
 export const momoAPI = {
   create: (data) => api.post('/momo/create', data),
+  xacNhan: (params) => api.post('/momo/xac-nhan', params),
 }
 
 export default api

@@ -2,10 +2,7 @@ import { useLocation, Link, useNavigate } from 'react-router-dom'
 import { useEffect } from 'react'
 import { CheckCircle, Package, Home, ShoppingBag, ClipboardList, MapPin, Phone, User } from 'lucide-react'
 import Footer from '../components/Footer'
-
-function formatPrice(n) {
-  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(n)
-}
+import { formatVND } from '../utils/format'
 
 export default function DatHangThanhCong() {
   const { state } = useLocation()
@@ -26,7 +23,7 @@ export default function DatHangThanhCong() {
   if (!maDonHang) return null
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-cyan-50 flex flex-col">
+    <div className="min-h-screen bg-gray-50 flex flex-col">
 
       <div className="flex-1 flex items-center justify-center px-4 py-12">
         <div className="bg-white rounded-3xl shadow-2xl p-8 w-full max-w-md animate-scale-in text-center">
@@ -45,11 +42,11 @@ export default function DatHangThanhCong() {
           <p className="text-gray-500 text-sm mb-4">Cảm ơn bạn đã mua hàng tại TechParts.</p>
 
           {/* Mã đơn hàng */}
-          <div className="bg-orange-50 border border-orange-100 rounded-2xl p-4 mb-4">
+          <div className="bg-primary-50 border border-primary-100 rounded-2xl p-4 mb-4">
             <p className="text-xs text-gray-500 mb-1">Mã đơn hàng của bạn</p>
-            <p className="text-xl font-bold text-orange-600 font-mono">{maDonHang}</p>
+            <p className="text-xl font-bold text-primary-600 font-mono">{maDonHang}</p>
             {soSanPham && tongTien && (
-              <p className="text-xs text-gray-400 mt-1">{soSanPham} sản phẩm · {formatPrice(tongTien)}</p>
+              <p className="text-xs text-gray-400 mt-1">{soSanPham} sản phẩm · {formatVND(tongTien)}</p>
             )}
           </div>
 
@@ -99,18 +96,18 @@ export default function DatHangThanhCong() {
 
           <div className="flex flex-col gap-3">
             <Link to="/tai-khoan?tab=donhang"
-              className="flex items-center justify-center gap-2 w-full py-3.5 bg-gradient-to-r from-orange-500 to-cyan-500
-                text-white font-semibold rounded-full hover:from-orange-600 hover:to-cyan-600 transition-all hover:scale-105 shadow-lg">
+              className="flex items-center justify-center gap-2 w-full py-3.5 bg-primary-600
+                text-white font-semibold rounded-full hover:bg-primary-700 transition-all hover:scale-105 shadow-lg">
               <ClipboardList size={16} /> Theo dõi đơn hàng
             </Link>
             <Link to="/"
               className="flex items-center justify-center gap-2 w-full py-3.5 border-2 border-gray-200
-                text-gray-700 font-semibold rounded-full hover:border-orange-300 hover:text-orange-600 transition-all">
+                text-gray-700 font-semibold rounded-full hover:border-primary-300 hover:text-primary-600 transition-all">
               <Home size={16} /> Về trang chủ
             </Link>
             <Link to="/san-pham"
               className="flex items-center justify-center gap-2 w-full py-3 text-sm
-                text-gray-400 hover:text-orange-500 transition-colors">
+                text-gray-400 hover:text-primary-500 transition-colors">
               <ShoppingBag size={14} /> Tiếp tục mua sắm
             </Link>
           </div>

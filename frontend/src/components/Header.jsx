@@ -4,10 +4,11 @@ import { Search, Menu, X, ShoppingCart, Cpu, ChevronDown, LogOut, User, Package,
 import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
 import api, { sanPhamAPI } from '../services/api'
+import { formatVND } from '../utils/format'
 
 const LOAI_ICON = {
   don_hang: <ShoppingBag className="w-4 h-4 text-blue-500" />,
-  danh_gia: <Star className="w-4 h-4 text-orange-400" />,
+  danh_gia: <Star className="w-4 h-4 text-amber-400" />,
   khuyen_mai: <ShoppingCart className="w-4 h-4 text-green-500" />,
   he_thong: <Bell className="w-4 h-4 text-gray-400" />,
 }
@@ -17,7 +18,6 @@ const NAV_LINKS = [
   { label: 'Sản phẩm', to: '/san-pham' },
   { label: 'Danh mục', to: '/san-pham?view=danh-muc' },
   { label: 'Khuyến mãi', to: '/khuyen-mai' },
-  { label: 'Blog', to: '/blog' },
 ]
 
 function getActiveIdx(pathname, search) {
@@ -28,10 +28,6 @@ function getActiveIdx(pathname, search) {
     if (link.to === '/') return pathname === '/'
     return pathname === link.to && !anyQueryActive
   })
-}
-
-function formatPrice(price) {
-  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price)
 }
 
 export default function Header() {
@@ -188,12 +184,12 @@ export default function Header() {
           {/* Logo */}
           <Link to="/" className="flex items-center space-x-3 group">
             <div className="relative">
-              <div className="w-10 h-10 bg-gradient-to-br from-orange-400 to-cyan-400 rounded-xl rotate-3 group-hover:rotate-6 transition-transform flex items-center justify-center">
+              <div className="w-10 h-10 bg-primary-600 rounded-xl rotate-3 group-hover:rotate-6 transition-transform flex items-center justify-center">
                 <Cpu className="w-5 h-5 text-white absolute" />
               </div>
-              <div className="absolute inset-0 w-10 h-10 bg-gradient-to-tr from-orange-300 to-cyan-300 rounded-xl -rotate-6 group-hover:-rotate-3 transition-transform opacity-60"></div>
+              <div className="absolute inset-0 w-10 h-10 bg-primary-200 rounded-xl -rotate-6 group-hover:-rotate-3 transition-transform opacity-60"></div>
             </div>
-            <span className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-orange-600 to-cyan-600 bg-clip-text text-transparent">
+            <span className="text-xl sm:text-2xl font-bold text-primary-600">
               TechParts
             </span>
           </Link>
@@ -225,7 +221,7 @@ export default function Header() {
                   ref={(el) => (linkRefs.current[idx] = el)}
                   className={`relative z-10 px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors duration-200
                     ${idx === activeIdx
-                      ? 'text-orange-600'
+                      ? 'text-primary-600'
                       : 'text-gray-700 hover:text-gray-900'
                     }`}
                 >
@@ -246,7 +242,7 @@ export default function Header() {
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
                   placeholder="Tìm linh kiện..."
-                  className="pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-full focus:outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100 w-44 focus:w-56 transition-all"
+                  className="pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-full focus:outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-100 w-44 focus:w-56 transition-all"
                 />
                 <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
 
@@ -264,7 +260,7 @@ export default function Header() {
                             key={sp._id}
                             type="button"
                             onClick={() => handleSuggestionClick(sp)}
-                            className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-orange-50 transition-colors text-left"
+                            className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-primary-50 transition-colors text-left"
                           >
                             <div className="w-9 h-9 rounded-lg bg-gray-100 flex-shrink-0 overflow-hidden">
                               {sp.hinh_anh
@@ -274,13 +270,13 @@ export default function Header() {
                             </div>
                             <div className="flex-1 min-w-0">
                               <p className="text-sm font-medium text-gray-800 truncate">{sp.ten_san_pham}</p>
-                              <p className="text-xs text-orange-500 font-semibold">{formatPrice(sp.gia_ban)}</p>
+                              <p className="text-xs text-primary-500 font-semibold">{formatVND(sp.gia_ban)}</p>
                             </div>
                           </button>
                         ))}
                         <button
                           type="submit"
-                          className="w-full px-4 py-2.5 text-sm text-orange-600 font-medium hover:bg-orange-50 border-t border-gray-100 transition-colors text-left"
+                          className="w-full px-4 py-2.5 text-sm text-primary-600 font-medium hover:bg-primary-50 border-t border-gray-100 transition-colors text-left"
                         >
                           Xem tất cả kết quả cho "{searchQuery}"
                         </button>
@@ -296,9 +292,9 @@ export default function Header() {
               <div className="relative hidden sm:block" ref={notifRef}>
                 <button
                   onClick={() => { setNotifOpen((v) => !v); if (!notifOpen) fetchNotifications() }}
-                  className="relative p-2 hover:bg-orange-100 rounded-lg transition-colors group"
+                  className="relative p-2 hover:bg-primary-100 rounded-lg transition-colors group"
                 >
-                  <Bell className="w-5 h-5 text-gray-600 group-hover:text-orange-600" />
+                  <Bell className="w-5 h-5 text-gray-600 group-hover:text-primary-600" />
                   {unreadCount > 0 && (
                     <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs font-bold rounded-full flex items-center justify-center">
                       {unreadCount > 9 ? '9+' : unreadCount}
@@ -312,7 +308,7 @@ export default function Header() {
                     <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
                       <span className="font-semibold text-gray-900 text-sm">Thông báo</span>
                       {unreadCount > 0 && (
-                        <button onClick={markAllRead} className="text-xs text-orange-500 hover:text-orange-600 font-medium">
+                        <button onClick={markAllRead} className="text-xs text-primary-500 hover:text-primary-600 font-medium">
                           Đọc tất cả
                         </button>
                       )}
@@ -330,9 +326,9 @@ export default function Header() {
                           <button
                             key={n._id}
                             onClick={() => markRead(n)}
-                            className={`w-full text-left flex items-start gap-3 px-4 py-3 hover:bg-orange-50 transition-colors ${!n.da_doc ? 'bg-orange-50/60' : ''}`}
+                            className={`w-full text-left flex items-start gap-3 px-4 py-3 hover:bg-primary-50 transition-colors ${!n.da_doc ? 'bg-primary-50/60' : ''}`}
                           >
-                            <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 ${!n.da_doc ? 'bg-orange-100' : 'bg-gray-100'}`}>
+                            <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 ${!n.da_doc ? 'bg-primary-100' : 'bg-gray-100'}`}>
                               {LOAI_ICON[n.loai] || LOAI_ICON['he_thong']}
                             </div>
                             <div className="flex-1 min-w-0">
@@ -344,7 +340,7 @@ export default function Header() {
                                 {new Date(n.createdAt).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
                               </p>
                             </div>
-                            {!n.da_doc && <span className="w-2 h-2 bg-orange-500 rounded-full flex-shrink-0 mt-2" />}
+                            {!n.da_doc && <span className="w-2 h-2 bg-primary-500 rounded-full flex-shrink-0 mt-2" />}
                           </button>
                         ))
                       )}
@@ -355,10 +351,10 @@ export default function Header() {
             )}
 
             {/* Cart */}
-            <Link to="/gio-hang" className="relative p-2 hover:bg-orange-100 rounded-lg transition-colors group">
-              <ShoppingCart className="w-5 h-5 text-gray-600 group-hover:text-orange-600" />
+            <Link to="/gio-hang" className="relative p-2 hover:bg-primary-100 rounded-lg transition-colors group">
+              <ShoppingCart className="w-5 h-5 text-gray-600 group-hover:text-primary-600" />
               {tongSoLuong > 0 && (
-                <span className="absolute -top-1 -right-1 w-5 h-5 bg-orange-500 text-white text-xs font-bold rounded-full flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 w-5 h-5 bg-primary-500 text-white text-xs font-bold rounded-full flex items-center justify-center">
                   {tongSoLuong > 99 ? '99+' : tongSoLuong}
                 </span>
               )}
@@ -371,14 +367,14 @@ export default function Header() {
                   if (!user) { openLogin(); return }
                   setMobileUserMenuOpen(v => !v)
                 }}
-                className="relative p-2 hover:bg-orange-100 rounded-lg transition-colors group"
+                className="relative p-2 hover:bg-primary-100 rounded-lg transition-colors group"
               >
                 {user ? (
-                  <div className="w-6 h-6 bg-gradient-to-br from-orange-400 to-cyan-400 rounded-full flex items-center justify-center text-white text-[10px] font-bold">
+                  <div className="w-6 h-6 bg-primary-600 rounded-full flex items-center justify-center text-white text-[10px] font-bold">
                     {initials}
                   </div>
                 ) : (
-                  <User className="w-5 h-5 text-gray-600 group-hover:text-orange-600" />
+                  <User className="w-5 h-5 text-gray-600 group-hover:text-primary-600" />
                 )}
               </button>
 
@@ -393,7 +389,7 @@ export default function Header() {
                   <Link
                     to="/tai-khoan"
                     onClick={() => setMobileUserMenuOpen(false)}
-                    className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition-colors"
+                    className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors"
                   >
                     <User className="w-4 h-4 flex-shrink-0" />
                     <span>Chỉnh sửa thông tin</span>
@@ -401,7 +397,7 @@ export default function Header() {
                   <Link
                     to="/tai-khoan?tab=donhang"
                     onClick={() => setMobileUserMenuOpen(false)}
-                    className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition-colors"
+                    className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors"
                   >
                     <Package className="w-4 h-4 flex-shrink-0" />
                     <span>Đơn hàng của tôi</span>
@@ -425,9 +421,9 @@ export default function Header() {
               <div className="relative hidden sm:block" ref={userMenuRef}>
                 <button
                   onClick={() => setUserMenuOpen((v) => !v)}
-                  className="flex items-center space-x-2 pl-1 pr-3 py-1 rounded-full hover:bg-orange-50 border border-transparent hover:border-orange-200 transition-all"
+                  className="flex items-center space-x-2 pl-1 pr-3 py-1 rounded-full hover:bg-primary-50 border border-transparent hover:border-primary-200 transition-all"
                 >
-                  <div className="w-8 h-8 bg-gradient-to-br from-orange-400 to-cyan-400 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                  <div className="w-8 h-8 bg-primary-600 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
                     {initials}
                   </div>
                   <span className="text-sm font-medium text-gray-700 max-w-[100px] truncate">
@@ -441,14 +437,14 @@ export default function Header() {
                     <div className="px-4 py-3 border-b border-gray-100">
                       <p className="font-semibold text-gray-900 text-sm truncate">{user.ho_ten}</p>
                       <p className="text-xs text-gray-500 truncate">{user.email}</p>
-                      <span className="mt-1 inline-block px-2 py-0.5 bg-orange-100 text-orange-700 text-xs rounded-full font-medium capitalize">
+                      <span className="mt-1 inline-block px-2 py-0.5 bg-primary-100 text-primary-700 text-xs rounded-full font-medium capitalize">
                         {user.vai_tro}
                       </span>
                     </div>
                     <Link
                       to="/tai-khoan?tab=donhang"
                       onClick={() => setUserMenuOpen(false)}
-                      className="flex items-center space-x-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition-colors"
+                      className="flex items-center space-x-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors"
                     >
                       <Package className="w-4 h-4" />
                       <span>Đơn hàng của tôi</span>
@@ -456,7 +452,7 @@ export default function Header() {
                     <Link
                       to="/tai-khoan"
                       onClick={() => setUserMenuOpen(false)}
-                      className="flex items-center space-x-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition-colors"
+                      className="flex items-center space-x-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors"
                     >
                       <User className="w-4 h-4" />
                       <span>Thông tin tài khoản</span>
@@ -478,13 +474,13 @@ export default function Header() {
               <div className="hidden sm:flex items-center space-x-2">
                 <button
                   onClick={openRegister}
-                  className="px-4 py-2 text-sm font-medium text-gray-600 hover:text-orange-600 transition-colors"
+                  className="px-4 py-2 text-sm font-medium text-gray-600 hover:text-primary-600 transition-colors"
                 >
                   Đăng ký
                 </button>
                 <button
                   onClick={openLogin}
-                  className="px-5 py-2.5 bg-gradient-to-r from-orange-500 to-cyan-500 text-white font-medium rounded-full hover:from-orange-600 hover:to-cyan-600 transition-all transform hover:scale-105 shadow-lg hover:shadow-xl text-sm"
+                  className="px-5 py-2.5 bg-primary-600 text-white font-medium rounded-full hover:bg-primary-700 transition-all transform hover:scale-105 shadow-lg hover:shadow-xl text-sm"
                 >
                   Đăng nhập
                 </button>
@@ -493,7 +489,7 @@ export default function Header() {
 
             {/* Mobile hamburger */}
             <button
-              className="lg:hidden p-2 hover:bg-orange-100 rounded-lg transition-colors"
+              className="lg:hidden p-2 hover:bg-primary-100 rounded-lg transition-colors"
               onClick={() => setMobileOpen(!mobileOpen)}
             >
               {mobileOpen ? <X className="w-5 h-5 text-gray-600" /> : <Menu className="w-5 h-5 text-gray-600" />}
@@ -511,7 +507,7 @@ export default function Header() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Tìm linh kiện..."
-                  className="w-full pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-full focus:outline-none focus:border-orange-400"
+                  className="w-full pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-full focus:outline-none focus:border-primary-400"
                 />
                 <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
               </div>
@@ -521,7 +517,7 @@ export default function Header() {
               <Link
                 key={link.label}
                 to={link.to}
-                className="block px-4 py-2 text-gray-700 hover:text-orange-600 hover:bg-orange-50 rounded-lg transition-colors font-medium"
+                className="block px-4 py-2 text-gray-700 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors font-medium"
                 onClick={() => setMobileOpen(false)}
               >
                 {link.label}
@@ -532,7 +528,7 @@ export default function Header() {
               {user ? (
                 <>
                   <div className="flex items-center space-x-3 py-2">
-                    <div className="w-9 h-9 bg-gradient-to-br from-orange-400 to-cyan-400 rounded-full flex items-center justify-center text-white text-sm font-bold">
+                    <div className="w-9 h-9 bg-primary-600 rounded-full flex items-center justify-center text-white text-sm font-bold">
                       {initials}
                     </div>
                     <div>
@@ -552,7 +548,7 @@ export default function Header() {
                 <>
                   <button
                     onClick={() => { openLogin(); setMobileOpen(false) }}
-                    className="w-full px-5 py-2.5 bg-gradient-to-r from-orange-500 to-cyan-500 text-white font-medium rounded-full text-sm"
+                    className="w-full px-5 py-2.5 bg-primary-600 text-white font-medium rounded-full text-sm"
                   >
                     Đăng nhập
                   </button>
