@@ -31,7 +31,7 @@ Dự án website bán linh kiện điện tử hoàn chỉnh, được xây dự
 ## 📂 Cấu Trúc Dự Án
 
 ```text
-webBanLinhKienDienTu/
+BanDoDienTu/
 ├── backend/             # Source code Backend (Node.js/Express)
 │   ├── src/             # Thư mục chính chứa controllers, models, routes, seed...
 │   ├── server.js        # File khởi chạy server
@@ -67,8 +67,8 @@ Trước khi bắt đầu, hãy đảm bảo máy tính của bạn đã cài đ
 Mở Terminal/Command Prompt và chạy lệnh sau:
 
 ```bash
-git clone <URL_KHO_LƯU_TRỮ>
-cd webBanLinhKienDienTu
+git clone https://github.com/wangbao304/BanDoDienTu.git
+cd BanDoDienTu
 ```
 
 ---
@@ -107,6 +107,12 @@ cd webBanLinhKienDienTu
    ```
    _Mặc định backend sẽ chạy tại: `http://localhost:5000`_
 
+6. **Chạy test tự động (không cần MongoDB hay tài khoản MoMo thật):**
+   ```bash
+   npm test
+   ```
+   _Test dùng MongoDB chạy trong RAM (`mongodb-memory-server`) và giả lập API MoMo. Gồm luồng đặt hàng COD (server tự tính tiền, mã giảm giá, hết hàng), tạo thanh toán MoMo, IPN và trang kết quả (kiểm tra chữ ký, số tiền, xử lý trùng)._
+
 ---
 
 ### Bước 3: Cấu hình và Chạy Frontend
@@ -129,8 +135,8 @@ cd webBanLinhKienDienTu
      cp .env.example .env
      ```
    - Đảm bảo biến `VITE_API_URL` trỏ đúng vào API Backend của bạn:
-     - Chạy Local: `VITE_API_URL=http://localhost:5000/api`
-     - Chạy trên Vercel: `VITE_API_URL=/_/backend/api`
+     - Chạy Local: `VITE_API_URL=/api` (Vite proxy tới backend :5000)
+     - Chạy trên Vercel: `VITE_API_URL=/api`
 
 4. **Khởi chạy Frontend ở chế độ phát triển (Development):**
    ```bash
