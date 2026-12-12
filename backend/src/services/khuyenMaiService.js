@@ -1,10 +1,12 @@
 import KhuyenMai from '../models/KhuyenMai.js'
 import { AppError } from '../utils/appError.js'
+import { crudService } from '../utils/crud.js'
 
-export async function getAll() {
-  return KhuyenMai.find().populate('nguoi_tao_id', 'chuc_vu')
-}
+export const { getById, create, update, remove } = crudService(KhuyenMai, { name: 'khuyến mãi' })
 
+export const getAll = () => KhuyenMai.find().populate('nguoi_tao_id', 'chuc_vu')
+
+// Kiểm tra mã còn hiệu lực (đang bật và nằm trong khoảng ngày áp dụng)
 export async function kiemTraMa(ma) {
   const now = new Date()
   const item = await KhuyenMai.findOne({
@@ -15,29 +17,4 @@ export async function kiemTraMa(ma) {
   })
   if (!item) throw new AppError('Mã khuyến mãi không hợp lệ hoặc đã hết hạn', 404)
   return item
-}
-
-export async function getById(id) {
-  const item = await KhuyenMai.findById(id)
-  if (!item) throw new AppError('Không tìm thấy khuyến mãi', 404)
-  return item
-}
-
-export async function create(body) {
-  return new KhuyenMai(body).save()
-}
-
-export async function update(id, body) {
-  const updated = await KhuyenMai.findByIdAndUpdate(id, body, {
-    new: true,
-    runValidators: true,
-  })
-  if (!updated) throw new AppError('Không tìm thấy khuyến mãi', 404)
-  return updated
-}
-
-export async function remove(id) {
-  const deleted = await KhuyenMai.findByIdAndDelete(id)
-  if (!deleted) throw new AppError('Không tìm thấy khuyến mãi', 404)
-  return { message: 'Đã xóa khuyến mãi' }
 }

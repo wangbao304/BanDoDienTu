@@ -19,7 +19,9 @@ export const protect = async (req, res, next) => {
   try {
     const decoded = jwt.verify(auth.split(' ')[1], getSecret())
     req.user = await NguoiDung.findById(decoded.id).select('-mat_khau')
-    if (!req.user) return res.status(401).json({ message: 'Token không hợp lệ.' })
+    if (!req.user || req.user.isTokenRevoked(decoded.iat)) {
+      return res.status(401).json({ message: 'Phiên đăng nhập không còn hợp lệ. Vui lòng đăng nhập lại.' })
+    }
     if (!req.user.trang_thai) return res.status(403).json({ message: 'Tài khoản đã bị khóa.' })
     next()
   } catch {
@@ -34,7 +36,7 @@ export const optionalAuth = async (req, _res, next) => {
     try {
       const decoded = jwt.verify(auth.split(' ')[1], getSecret())
       const user = await NguoiDung.findById(decoded.id).select('-mat_khau')
-      if (user && user.trang_thai) req.user = user
+      if (user?.trang_thai && !user.isTokenRevoked(decoded.iat)) req.user = user
     } catch {
       // token sai/hết hạn → bỏ qua, xử lý như khách
     }
@@ -42,22 +44,14 @@ export const optionalAuth = async (req, _res, next) => {
   next()
 }
 
-// Chỉ admin mới được dùng
-export const requireAdmin = (req, res, next) => {
-  if (req.user?.vai_tro !== 'admin') {
-    return res.status(403).json({ message: 'Không có quyền thực hiện hành động này.' })
-  }
-  next()
+// Chỉ cho phép các vai trò được liệt kê, ví dụ requireRole('admin')
+export const requireRole = (...roles) => (req, res, next) => {
+  if (roles.includes(req.user?.vai_tro)) return next()
+  res.status(403).json({ message: 'Không có quyền thực hiện hành động này.' })
 }
 
-// Cho phép cả nhân viên và admin
-export const requireStaffOrAdmin = (req, res, next) => {
-  const role = req.user?.vai_tro
-  if (role === 'admin' || role === 'staff' || role === 'nhan_vien') {
-    return next()
-  }
-  return res.status(403).json({ message: 'Không có quyền thực hiện hành động này.' })
-}
+export const requireAdmin = requireRole('admin')
+export const requireStaffOrAdmin = requireRole('admin', 'staff', 'nhan_vien')
 
 // Chỉ chính user đó hoặc admin
 export const protectSelf = (req, res, next) => {

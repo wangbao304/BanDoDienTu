@@ -36,3 +36,7 @@ export const getPhuongThucTT = asyncHandler(async (_req, res) => {
 export const getKhachHangMoi = asyncHandler(async (req, res) => {
   res.json(await thongKeService.getKhachHangMoi(parseInt(req.query.months) || 6))
 })
+
+export const getDashboard = asyncHandler(async (req, res) => {
+  res.json(await thongKeService.getDashboard(Math.min(parseInt(req.query.days) || 30, 365)))
+})

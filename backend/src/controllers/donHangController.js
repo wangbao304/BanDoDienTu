@@ -21,3 +21,7 @@ export const updateTrangThai = asyncHandler(async (req, res) => {
   res.json(data)
 })
 
+
+export const huyDon = asyncHandler(async (req, res) => {
+  res.json(await donHangService.huyDon(req.params.id, req.user))
+})

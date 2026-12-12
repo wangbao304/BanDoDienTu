@@ -1,38 +1,17 @@
 import BaoCao from '../models/BaoCao.js'
-import { AppError } from '../utils/appError.js'
+import { crudService } from '../utils/crud.js'
 
-export async function getAll(query) {
+export const { create, update, remove } = crudService(BaoCao, { name: 'báo cáo' })
+
+const FILTER_FIELDS = ['trang_thai', 'loai', 'muc_do', 'nhan_vien_id']
+
+export function getAll(query = {}) {
   const filter = {}
-  if (query.trang_thai) filter.trang_thai = query.trang_thai
-  if (query.loai) filter.loai = query.loai
-  if (query.muc_do) filter.muc_do = query.muc_do
-  if (query.nhan_vien_id) filter.nhan_vien_id = query.nhan_vien_id
-
-  return BaoCao.find(filter)
-    .populate('nhan_vien_id', 'ho_ten email')
-    .sort({ createdAt: -1 })
+  for (const field of FILTER_FIELDS) {
+    if (query[field]) filter[field] = query[field]
+  }
+  return BaoCao.find(filter).populate('nhan_vien_id', 'ho_ten email').sort({ createdAt: -1 })
 }
 
-export async function getCuaToi(nhanVienId) {
-  return BaoCao.find({ nhan_vien_id: nhanVienId }).sort({ createdAt: -1 })
-}
-
-export async function create(body) {
-  return new BaoCao(body).save()
-}
-
-export async function update(id, body) {
-  const updated = await BaoCao.findByIdAndUpdate(
-    id,
-    { $set: body },
-    { new: true, runValidators: true }
-  )
-  if (!updated) throw new AppError('Không tìm thấy báo cáo', 404)
-  return updated
-}
-
-export async function remove(id) {
-  const deleted = await BaoCao.findByIdAndDelete(id)
-  if (!deleted) throw new AppError('Không tìm thấy báo cáo', 404)
-  return { message: 'Đã xóa báo cáo' }
-}
+export const getCuaToi = (nhanVienId) =>
+  BaoCao.find({ nhan_vien_id: nhanVienId }).sort({ createdAt: -1 })

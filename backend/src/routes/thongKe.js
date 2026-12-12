@@ -10,6 +10,7 @@ import {
   getDanhMuc,
   getPhuongThucTT,
   getKhachHangMoi,
+  getDashboard,
 } from '../controllers/thongKeController.js'
 
 const router = express.Router()
@@ -17,6 +18,7 @@ const router = express.Router()
 router.use(protect, requireStaffOrAdmin)
 
 router.get('/tong-quan', getTongQuan)
+router.get('/dashboard', getDashboard)
 
 router.get('/doanh-thu', getDoanhThu)
 router.get('/san-pham-ban-chay', getSanPhamBanChay)

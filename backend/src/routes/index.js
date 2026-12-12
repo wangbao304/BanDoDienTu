@@ -6,7 +6,6 @@ import {
   orderLimiter,
 } from '../middleware/rateLimiter.js'
 
-import postRoutes from './posts.js'
 import nguoiDungRoutes from './nguoiDung.js'
 import nhanVienRoutes from './nhanVien.js'
 import danhMucRoutes from './danhMuc.js'
@@ -31,7 +30,6 @@ router.use('/nguoi-dung/quen-mat-khau', forgotPasswordLimiter)
 router.use('/nguoi-dung', nguoiDungRoutes)
 
 // ── E-Commerce & Management routes ────────────────────────────────────────────
-router.use('/posts', postRoutes)
 router.use('/nhan-vien', nhanVienRoutes)
 router.use('/danh-muc', danhMucRoutes)
 router.use('/san-pham', sanPhamRoutes)

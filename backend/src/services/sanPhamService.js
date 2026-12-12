@@ -1,40 +1,22 @@
 import SanPham from '../models/SanPham.js'
-import { AppError } from '../utils/appError.js'
+import { crudService } from '../utils/crud.js'
 
-export async function getAll(query) {
+const base = crudService(SanPham, {
+  name: 'sản phẩm',
+  populate: [
+    ['danh_muc_id', 'ten_danh_muc'],
+    ['nguoi_tao_id', 'chuc_vu'],
+  ],
+})
+
+export const { getById, create, update, remove } = base
+
+// Danh sách sản phẩm có lọc theo từ khóa, danh mục, trạng thái
+export function getAll(query = {}) {
   const filter = {}
   if (query.search) filter.$text = { $search: query.search }
   if (query.danh_muc) filter.danh_muc_id = query.danh_muc
   if (query.trang_thai !== undefined) filter.trang_thai = query.trang_thai === 'true'
 
-  return SanPham.find(filter)
-    .populate('danh_muc_id', 'ten_danh_muc')
-    .populate('nguoi_tao_id', 'chuc_vu')
-}
-
-export async function getById(id) {
-  const item = await SanPham.findById(id)
-    .populate('danh_muc_id', 'ten_danh_muc')
-    .populate('nguoi_tao_id', 'chuc_vu')
-  if (!item) throw new AppError('Không tìm thấy sản phẩm', 404)
-  return item
-}
-
-export async function create(body) {
-  return new SanPham(body).save()
-}
-
-export async function update(id, body) {
-  const updated = await SanPham.findByIdAndUpdate(id, body, {
-    new: true,
-    runValidators: true,
-  })
-  if (!updated) throw new AppError('Không tìm thấy sản phẩm', 404)
-  return updated
-}
-
-export async function remove(id) {
-  const deleted = await SanPham.findByIdAndDelete(id)
-  if (!deleted) throw new AppError('Không tìm thấy sản phẩm', 404)
-  return { message: 'Đã xóa sản phẩm' }
+  return base.find(filter)
 }

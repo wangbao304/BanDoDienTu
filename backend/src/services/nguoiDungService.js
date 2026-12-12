@@ -52,7 +52,10 @@ export async function dangKy(body, currentUser) {
 const GENERIC_MESSAGE = 'Nếu email tồn tại, bạn sẽ nhận được hướng dẫn qua email.'
 
 export async function datLaiMatKhau({ token, mat_khau_moi }) {
-  if (!token || !mat_khau_moi) throw new AppError('Thông tin không hợp lệ.', 400)
+  // Kiểm tra kiểu: body JSON có thể gửi object/mảng, crypto.update() sẽ ném lỗi 500
+  if (typeof token !== 'string' || typeof mat_khau_moi !== 'string' || !token) {
+    throw new AppError('Thông tin không hợp lệ.', 400)
+  }
   if (mat_khau_moi.length < 6) throw new AppError('Mật khẩu phải có ít nhất 6 ký tự.', 400)
 
   // Hash token thô nhận từ email trước khi so sánh với DB (DB lưu hash)
@@ -64,9 +67,8 @@ export async function datLaiMatKhau({ token, mat_khau_moi }) {
   })
   if (!user) throw new AppError('Link đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.', 400)
 
-  user.mat_khau = mat_khau_moi
-  user.reset_token = null
-  user.reset_token_expiry = null
+  user.mat_khau = mat_khau_moi // hook pre('save') sẽ hash và xóa reset_token
+  user.doi_mat_khau_luc = new Date() // đăng xuất mọi phiên đăng nhập cũ
   await user.save()
 
   return { message: 'Đặt lại mật khẩu thành công. Bạn có thể đăng nhập ngay bây giờ.' }
@@ -92,6 +94,8 @@ export async function updateById(id, body, currentUser) {
       throw new AppError('Mật khẩu phải có ít nhất 6 ký tự.', 400)
     }
     payload.mat_khau = await bcrypt.hash(body.mat_khau, 10)
+    payload.reset_token = null // findByIdAndUpdate không chạy hook pre('save')
+    payload.reset_token_expiry = null
   }
 
   const updated = await NguoiDung.findByIdAndUpdate(id, payload, {
