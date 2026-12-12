@@ -3,9 +3,7 @@ import { Link } from 'react-router-dom'
 import { MessageCircle, X, Send, Bot, User, Loader2, Minimize2, ShoppingCart, Package } from 'lucide-react'
 import api from '../services/api'
 import { useCart } from '../context/CartContext'
-
-const fmt = (price) =>
-  new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price)
+import { formatVND } from '../utils/format'
 
 const WELCOME_MESSAGE = {
   role: 'bot',
@@ -23,11 +21,11 @@ function ProductCard({ product }) {
     <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden flex gap-2.5 p-2.5 hover:shadow-md transition-shadow">
       {/* Ảnh */}
       <Link to={`/san-pham/${product._id}`} className="flex-shrink-0 relative">
-        <div className="w-16 h-16 rounded-lg bg-gradient-to-br from-blue-50 to-cyan-100 flex items-center justify-center overflow-hidden">
+        <div className="w-16 h-16 rounded-lg bg-primary-50 flex items-center justify-center overflow-hidden">
           {product.hinh_anh ? (
             <img src={product.hinh_anh} alt={product.ten_san_pham} className="w-full h-full object-cover" />
           ) : (
-            <Package className="w-7 h-7 text-cyan-300" />
+            <Package className="w-7 h-7 text-primary-300" />
           )}
         </div>
         {discount > 0 && (
@@ -41,7 +39,7 @@ function ProductCard({ product }) {
       <div className="flex-1 min-w-0 flex flex-col justify-between">
         <div>
           <Link to={`/san-pham/${product._id}`}>
-            <p className="text-xs font-semibold text-gray-800 line-clamp-2 leading-tight hover:text-orange-600 transition-colors">
+            <p className="text-xs font-semibold text-gray-800 line-clamp-2 leading-tight hover:text-primary-600 transition-colors">
               {product.ten_san_pham}
             </p>
           </Link>
@@ -49,22 +47,22 @@ function ProductCard({ product }) {
         </div>
         <div className="flex items-center justify-between mt-1.5 gap-1">
           <div>
-            <p className="text-sm font-bold text-orange-600 leading-none">{fmt(product.gia_ban)}</p>
+            <p className="text-sm font-bold text-primary-600 leading-none">{formatVND(product.gia_ban)}</p>
             {product.gia_goc && (
-              <p className="text-[10px] text-gray-400 line-through">{fmt(product.gia_goc)}</p>
+              <p className="text-[10px] text-gray-400 line-through">{formatVND(product.gia_goc)}</p>
             )}
           </div>
           <div className="flex items-center gap-1">
             <Link
               to={`/san-pham/${product._id}`}
-              className="px-2 py-1 text-[10px] font-medium border border-orange-400 text-orange-500 rounded-full hover:bg-orange-50 transition-colors whitespace-nowrap"
+              className="px-2 py-1 text-[10px] font-medium border border-primary-400 text-primary-500 rounded-full hover:bg-primary-50 transition-colors whitespace-nowrap"
             >
               Xem
             </Link>
             <button
               onClick={() => product.so_luong_ton > 0 && themVaoGio(product)}
               disabled={product.so_luong_ton === 0}
-              className="w-6 h-6 flex items-center justify-center bg-gradient-to-r from-orange-500 to-cyan-500 text-white rounded-full disabled:opacity-40 hover:opacity-90 transition-opacity flex-shrink-0"
+              className="w-6 h-6 flex items-center justify-center bg-primary-600 text-white rounded-full disabled:opacity-40 hover:opacity-90 transition-opacity flex-shrink-0"
               title="Thêm vào giỏ"
             >
               <ShoppingCart className="w-3 h-3" />
@@ -73,6 +71,21 @@ function ProductCard({ product }) {
         </div>
       </div>
     </div>
+  )
+}
+
+// Hiển thị câu trả lời của bot: khối ```code``` thành ô code riêng, **chữ** thành chữ đậm
+function ChatText({ text = '' }) {
+  return text.split(/```(?:[\w+-]*\n)?([\s\S]*?)```/g).map((part, i) =>
+    i % 2 === 1 ? (
+      <pre key={i} className="my-1.5 p-2 rounded-lg bg-gray-900 text-gray-100 text-xs overflow-x-auto whitespace-pre">
+        <code>{part.trim()}</code>
+      </pre>
+    ) : (
+      <span key={i}>
+        {part.split(/\*\*(.+?)\*\*/g).map((t, j) => (j % 2 === 1 ? <strong key={j}>{t}</strong> : t))}
+      </span>
+    ),
   )
 }
 
@@ -144,7 +157,7 @@ export default function ChatbotWidget() {
           }`}
         >
           {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-orange-500 to-cyan-500 flex-shrink-0">
+          <div className="flex items-center justify-between px-4 py-3 bg-primary-600 flex-shrink-0">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center">
                 <Bot className="w-4 h-4 text-white" />
@@ -179,18 +192,18 @@ export default function ChatbotWidget() {
                     {/* Bubble */}
                     <div className={`flex items-end gap-2 ${msg.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}>
                       {msg.role === 'bot' && (
-                        <div className="w-7 h-7 bg-gradient-to-br from-orange-400 to-cyan-400 rounded-full flex items-center justify-center flex-shrink-0 mb-1">
+                        <div className="w-7 h-7 bg-primary-600 rounded-full flex items-center justify-center flex-shrink-0 mb-1">
                           <Bot className="w-3.5 h-3.5 text-white" />
                         </div>
                       )}
                       <div
                         className={`max-w-[78%] px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${
                           msg.role === 'user'
-                            ? 'bg-gradient-to-br from-orange-500 to-cyan-500 text-white rounded-br-sm'
+                            ? 'bg-primary-600 text-white rounded-br-sm'
                             : 'bg-white text-gray-800 shadow-sm border border-gray-100 rounded-bl-sm'
                         }`}
                       >
-                        {msg.text}
+                        {msg.role === 'bot' ? <ChatText text={msg.text} /> : msg.text}
                       </div>
                       {msg.role === 'user' && (
                         <div className="w-7 h-7 bg-gray-200 rounded-full flex items-center justify-center flex-shrink-0 mb-1">
@@ -212,11 +225,11 @@ export default function ChatbotWidget() {
 
                 {loading && (
                   <div className="flex items-end gap-2">
-                    <div className="w-7 h-7 bg-gradient-to-br from-orange-400 to-cyan-400 rounded-full flex items-center justify-center flex-shrink-0 mb-1">
+                    <div className="w-7 h-7 bg-primary-600 rounded-full flex items-center justify-center flex-shrink-0 mb-1">
                       <Bot className="w-3.5 h-3.5 text-white" />
                     </div>
                     <div className="bg-white px-4 py-3 rounded-2xl rounded-bl-sm shadow-sm border border-gray-100">
-                      <Loader2 className="w-4 h-4 text-orange-400 animate-spin" />
+                      <Loader2 className="w-4 h-4 text-primary-400 animate-spin" />
                     </div>
                   </div>
                 )}
@@ -225,7 +238,7 @@ export default function ChatbotWidget() {
 
               {/* Input */}
               <div className="px-3 py-3 bg-white border-t border-gray-100 flex-shrink-0">
-                <div className="flex items-end gap-2 bg-gray-50 rounded-xl border border-gray-200 px-3 py-2 focus-within:border-orange-400 focus-within:ring-1 focus-within:ring-orange-100 transition-all">
+                <div className="flex items-end gap-2 bg-gray-50 rounded-xl border border-gray-200 px-3 py-2 focus-within:border-primary-400 focus-within:ring-1 focus-within:ring-primary-100 transition-all">
                   <textarea
                     ref={inputRef}
                     rows={1}
@@ -240,12 +253,12 @@ export default function ChatbotWidget() {
                   <button
                     onClick={sendMessage}
                     disabled={!input.trim() || loading}
-                    className="w-8 h-8 flex items-center justify-center rounded-lg bg-gradient-to-r from-orange-500 to-cyan-500 text-white disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 transition-opacity flex-shrink-0"
+                    className="w-8 h-8 flex items-center justify-center rounded-lg bg-primary-600 text-white disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 transition-opacity flex-shrink-0"
                   >
                     <Send className="w-3.5 h-3.5" />
                   </button>
                 </div>
-                <p className="text-center text-xs text-gray-400 mt-1.5">Powered by Llama 3.3 · Groq</p>
+                <p className="text-center text-xs text-gray-400 mt-1.5">Powered by Groq AI</p>
               </div>
             </>
           )}
@@ -256,7 +269,7 @@ export default function ChatbotWidget() {
       {!open && (
         <button
           onClick={() => { setOpen(true); setMinimized(false) }}
-          className="w-14 h-14 bg-gradient-to-br from-orange-500 to-cyan-500 rounded-full shadow-lg hover:shadow-xl flex items-center justify-center transition-all duration-300 hover:scale-105 relative"
+          className="w-14 h-14 bg-primary-600 rounded-full shadow-lg hover:shadow-xl flex items-center justify-center transition-all duration-300 hover:scale-105 relative"
         >
           <MessageCircle className="w-6 h-6 text-white" />
           <span className="absolute top-0 right-0 w-3.5 h-3.5 bg-green-400 border-2 border-white rounded-full" />
