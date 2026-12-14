@@ -1,17 +1,27 @@
 /**
- * Chatbot tư vấn bán hàng.
+ * Agent chăm sóc khách hàng.
  *
  * Luồng xử lý một tin nhắn:
- *   1. detectIntent: đoán ý định bằng luật (regex, từ khóa). Câu mơ hồ thì hỏi AI phân loại.
+ *   1. detectIntent: đoán ý định bằng luật (regex, từ khóa). Câu mơ hồ thì hỏi model nhỏ phân loại.
  *   2. Ý định đơn giản (chào, cảm ơn, rẻ nhất, bán chạy...) → trả lời ngay, không gọi AI.
- *   3. Còn lại → lấy sản phẩm liên quan từ MongoDB, ghép prompt, gọi Groq AI (trả về JSON).
- *   4. AI lỗi hoặc thiếu API key → tự tìm hàng và trả lời bằng câu có sẵn.
+ *   3. Câu hỏi chính sách đã có trong cache → trả luôn.
+ *   4. Gọi AI, chọn model nhỏ/lớn theo độ khó (config.js):
+ *      - Chính sách, đơn hàng, hỏi tiếp về SP → agent tự gọi công cụ (agent.js, tools.js)
+ *      - Tìm hàng, kỹ thuật → AI trả JSON gồm câu trả lời + mã sản phẩm
+ *   5. Soát câu trả lời (guard.js) rồi mới gửi khách. AI lỗi → trả lời bằng câu có sẵn.
+ *   6. Ghi nhật ký lượt chat (log.js) để tra lại khi bot trả lời sai.
  */
 import SanPham from '../../models/SanPham.js'
 import { getSanPhamBanChay } from '../thongKeService.js'
 import { AppError } from '../../utils/appError.js'
-import { chatWithGroq } from '../../utils/groqClient.js'
-import { MAX_HISTORY_TURNS, MAX_PRODUCTS_RETURNED } from './config.js'
+import { callGroq } from '../../utils/groqClient.js'
+import { MAX_HISTORY_TURNS, MAX_PRODUCTS_RETURNED, chonModel } from './config.js'
+import { runAgent } from './agent.js'
+import { CONG_CU_THEO_Y_DINH } from './tools.js'
+import { coCauLenhLa, soatCauTraLoi } from './guard.js'
+import { layCache, luuCache } from './cache.js'
+import { ghiNhatKy } from './log.js'
+import { kiemTraHanMuc, MAX_MESSAGE_LENGTH } from './quota.js'
 import { pick, normalizeText, safeParseJSON } from './text.js'
 import { extractPriceInfo, buildPriceFilter, filterByPrice } from './price.js'
 import { detectIntent, resolveAmbiguousIntent } from './intent.js'
@@ -26,6 +36,8 @@ import {
 } from './replies.js'
 
 const textOnly = (reply) => ({ reply, products: [] })
+// Ý định được cache câu trả lời: không dính dữ liệu riêng của khách
+const CACHE_INTENTS = new Set(['shop_info'])
 // Bảng thông tin cửa hàng cho khách đọc (bỏ dòng dặn AI ở đầu)
 const SHOP_FACTS_TEXT = 'Thông tin cửa hàng TechParts:\n' + SHOP_FACTS.split('\n').slice(1).join('\n')
 
@@ -119,53 +131,29 @@ async function productsFromCodes(codes, allowedProducts) {
   return picked.map((code) => matched.find((p) => p.ma_san_pham === code)).filter(Boolean)
 }
 
-// ─── Hàm chat chính ──────────────────────────────────────────────
-export async function chat({ message, history = [] }) {
-  if (!message?.trim()) throw new AppError('Thiếu nội dung tin nhắn', 400)
+// ─── Gọi AI ──────────────────────────────────────────────────────
+// Nhánh agent: AI tự gọi công cụ (tra chính sách, tra đơn, ghi yêu cầu hoàn tiền), trả lời chữ thường
+async function answerWithAgent(intent, messages, ctx, log) {
+  const res = await runAgent({ messages, model: chonModel(intent), toolNames: CONG_CU_THEO_Y_DINH[intent], ctx })
+  Object.assign(log, { model: res.model, cong_cu: res.congCu, token: res.token })
+  return textOnly(res.reply || LAG_REPLY)
+}
 
-  let intent = detectIntent(message, history)
-  if (intent === 'shop_maybe') intent = await resolveAmbiguousIntent(message, history)
+// Nhánh tìm hàng: AI trả JSON { reply, product_codes }, server tự lấy sản phẩm thật theo mã
+async function answerWithProducts(intent, messages, relevantProducts, priceInfo, log) {
+  const res = await callGroq({
+    messages,
+    model: chonModel(intent),
+    temperature: 0.8, // nhích lên một chút để câu chữ có duyên, đỡ khô
+    max_tokens: 800,
+    json: true,
+  })
+  Object.assign(log, { model: res.model, token: res.usage })
 
-  if (QUICK_ANSWERS[intent]) return QUICK_ANSWERS[intent](message, intent)
-
-  // Chuẩn bị sản phẩm đưa vào prompt
-  let relevantProducts = []
-  let priceInfo = null
-  if (intent === 'product_followup') {
-    // "sản phẩm này", "cái này": lấy lại món đang được nhắc từ hội thoại
-    relevantProducts = await loadContextProducts(history)
-    if (!relevantProducts.length) return textOnly(ASK_WHICH_PRODUCT)
-  } else if (intent !== 'general') {
-    // Câu ngoài lề/xã giao (general) thì khỏi lục kho
-    ({ products: relevantProducts, priceInfo } = await loadRelevantProducts(message, history))
-  }
-
-  const productList = formatProductList(relevantProducts, intent === 'product_followup' ? 400 : 60)
-  const messages = buildMessages(buildSystemPrompt(intent, productList, priceInfo), history, message)
-
-  // Thiếu API key: vẫn trả lời được bằng tìm kiếm cục bộ thay vì báo lỗi 500
-  if (!process.env.GROQ_API_KEY) {
-    console.error('GROQ_API_KEY is not set!')
-    return replyWithoutAI(intent, message, priceInfo, relevantProducts)
-  }
-
-  let rawContent
-  try {
-    rawContent = await chatWithGroq({
-      messages,
-      temperature: 0.8, // nhích lên một chút để câu chữ có duyên, đỡ khô
-      max_tokens: 800,
-      json: true,
-    })
-  } catch (err) {
-    console.warn('Groq AI error, falling back to local search:', err.message)
-    return replyWithoutAI(intent, message, priceInfo, relevantProducts)
-  }
-
-  const parsed = safeParseJSON(rawContent)
+  const parsed = safeParseJSON(res.content)
   if (!parsed) {
     // AI không trả JSON: dùng luôn chữ AI viết nếu ngắn, không thì xin lỗi
-    return textOnly(typeof rawContent === 'string' && rawContent.length < 500 ? rawContent : LAG_REPLY)
+    return textOnly(res.content && res.content.length < 500 ? res.content : LAG_REPLY)
   }
 
   let reply = parsed.reply || LAG_REPLY
@@ -185,6 +173,94 @@ export async function chat({ message, history = [] }) {
       }
     }
   }
-
   return { reply, products }
+}
+
+// ─── Trả lời một tin nhắn ────────────────────────────────────────
+async function answer(message, history, user, log) {
+  let intent = detectIntent(message, history)
+  if (intent === 'shop_maybe') intent = await resolveAmbiguousIntent(message, history)
+  log.y_dinh = intent
+
+  if (QUICK_ANSWERS[intent]) return QUICK_ANSWERS[intent](message, intent)
+
+  // Câu hỏi chính sách đã có người hỏi y hệt: trả luôn, không gọi AI
+  const cached = CACHE_INTENTS.has(intent) && layCache(intent, message)
+  if (cached) {
+    log.tu_cache = true
+    return cached
+  }
+
+  // Chuẩn bị sản phẩm đưa vào prompt
+  let relevantProducts = []
+  let priceInfo = null
+  let suggestion = false // khách hỏi chung chung: danh sách là hàng bán chạy để gợi ý
+  if (intent === 'product_followup') {
+    // "sản phẩm này", "cái này": lấy lại món đang được nhắc từ hội thoại
+    relevantProducts = await loadContextProducts(history)
+    if (!relevantProducts.length) return textOnly(ASK_WHICH_PRODUCT)
+  } else if (!['general', 'shop_info', 'order_inquiry'].includes(intent)) {
+    ({ products: relevantProducts, priceInfo, suggestion } = await loadRelevantProducts(message, history))
+  }
+
+  // Thiếu API key: vẫn trả lời được bằng tìm kiếm cục bộ thay vì báo lỗi 500
+  if (!process.env.GROQ_API_KEY) {
+    console.error('GROQ_API_KEY is not set!')
+    return replyWithoutAI(intent, message, priceInfo, relevantProducts)
+  }
+
+  const productList = (suggestion ? '(Khách hỏi chung chung: đây là hàng bán chạy, hãy gợi ý 2-3 món nổi bật rồi hỏi khách làm dự án gì)\n' : '')
+    + formatProductList(relevantProducts, intent === 'product_followup' ? 400 : 60)
+  const messages = buildMessages(buildSystemPrompt(intent, productList, priceInfo), history, message)
+  // Dữ liệu thật đã đưa AI + chữ khách tự gõ: guard dùng để biết mã đơn, số điện thoại nào là có thật.
+  // Khách tự gõ mã đơn thì bot nhắc lại mã đó không phải bịa (trước đây bị chặn nhầm).
+  const khachGo = [message, ...history.filter((t) => t.role === 'user').map((t) => t.text)].join('\n')
+  const ctx = { user, duLieu: `${productList}\n${khachGo}` }
+
+  let result
+  try {
+    result = CONG_CU_THEO_Y_DINH[intent]
+      ? await answerWithAgent(intent, messages, ctx, log)
+      : await answerWithProducts(intent, messages, relevantProducts, priceInfo, log)
+  } catch (err) {
+    console.warn('Groq AI error, falling back to local search:', err.message)
+    log.loi = err.message
+    return replyWithoutAI(intent, message, priceInfo, relevantProducts)
+  }
+
+  // Soát câu trả lời trước khi tới tay khách (mục 8)
+  const { reply, canhBao } = soatCauTraLoi(result.reply, ctx)
+  log.canh_bao.push(...canhBao)
+  result = { ...result, reply }
+  if (CACHE_INTENTS.has(intent) && !canhBao.length) luuCache(intent, message, result)
+  return result
+}
+
+// ─── Hàm chat chính: trả lời + ghi nhật ký từng lượt ─────────────
+// user: khách đang đăng nhập (lấy từ token), null nếu chưa đăng nhập
+// ip: để giới hạn lượt chat của khách chưa đăng nhập
+export async function chat({ message, history = [], user = null, ip = null }) {
+  if (typeof message !== 'string' || !message.trim()) throw new AppError('Thiếu nội dung tin nhắn', 400)
+  if (message.length > MAX_MESSAGE_LENGTH) throw new AppError(`Tin nhắn dài quá, bạn rút gọn dưới ${MAX_MESSAGE_LENGTH} ký tự nhé.`, 400)
+  await kiemTraHanMuc({ user, ip }) // chống spam làm hết token (quota.js)
+  // Lịch sử do trình duyệt gửi lên: chỉ giữ vài lượt gần nhất, mỗi lượt cắt ngắn
+  history = (Array.isArray(history) ? history : []).slice(-MAX_HISTORY_TURNS)
+    .map((t) => ({ role: t?.role, text: String(t?.text || '').slice(0, MAX_MESSAGE_LENGTH) }))
+
+  const start = Date.now()
+  const log = { nguoi_dung_id: user?._id || null, ip, cau_hoi: message, canh_bao: [] }
+  // Câu lệnh lạ trong tin nhắn của khách: vẫn trả lời (prompt đã dặn bỏ qua) nhưng đánh dấu để admin xem
+  if (coCauLenhLa(message)) log.canh_bao.push('cau_lenh_la')
+
+  try {
+    const result = await answer(message, history, user, log)
+    log.tra_loi = result.reply
+    return result
+  } catch (err) {
+    log.loi = err.message
+    throw err
+  } finally {
+    log.thoi_gian_ms = Date.now() - start
+    await ghiNhatKy(log)
+  }
 }

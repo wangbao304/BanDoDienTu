@@ -22,6 +22,7 @@ import NhanVienDashboard from './pages/nhanvien/NhanVienDashboard'
 import NhanVienBaoCao from './pages/nhanvien/NhanVienBaoCao'
 import AdminPhanTich from './pages/admin/AdminPhanTich'
 import AdminCaiDat from './pages/admin/AdminCaiDat'
+import AdminChatbot from './pages/admin/AdminChatbot'
 import ChatbotWidget from './components/ChatbotWidget'
 import DatLaiMatKhau from './pages/DatLaiMatKhau'
 
@@ -80,6 +81,7 @@ export default function App() {
         <Route path="/admin/bao-cao" element={<ProtectedRoute roles={['admin']}><AdminBaoCao /></ProtectedRoute>} />
         <Route path="/admin/danh-gia" element={<ProtectedRoute roles={['admin']}><QuanLyDanhGia role="admin" /></ProtectedRoute>} />
         <Route path="/admin/phan-tich" element={<ProtectedRoute roles={['admin']}><AdminPhanTich /></ProtectedRoute>} />
+        <Route path="/admin/chatbot" element={<ProtectedRoute roles={['admin']}><AdminChatbot /></ProtectedRoute>} />
         <Route path="/admin/cai-dat" element={<ProtectedRoute roles={['admin']}><AdminCaiDat /></ProtectedRoute>} />
         <Route path="/thanh-toan/ket-qua" element={<MomoKetQua />} />
         <Route path="/dat-lai-mat-khau" element={<DatLaiMatKhau />} />

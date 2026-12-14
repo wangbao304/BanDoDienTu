@@ -1,6 +1,8 @@
 import SanPham from '../../models/SanPham.js'
+import DanhMuc from '../../models/DanhMuc.js'
+import { getSanPhamBanChay } from '../thongKeService.js'
 import { MAX_PRODUCTS_IN_PROMPT, MAX_PRODUCTS_RETURNED } from './config.js'
-import { pick, normalizeText, extractKeywords, hasProductTerm } from './text.js'
+import { pick, normalizeText, hasWord, extractKeywords, hasProductTerm } from './text.js'
 import { extractPriceInfo, buildPriceFilter } from './price.js'
 import { replyOffTopic } from './replies.js'
 
@@ -72,28 +74,61 @@ const findByBudget = (priceInfo, fields, limit) =>
     .sort({ gia_ban: priceInfo.type === 'max' ? -1 : 1 })
     .limit(limit)
 
+// Khách nêu tên danh mục ("linh kiện thụ động", "cảm biến"): lấy hàng trong danh mục đó,
+// vì tên sản phẩm ("Điện trở 220Ω") thường không chứa tên danh mục.
+// Tên có "&" thì khớp từng vế ("Hiển thị & LED" → "hien thi"), bỏ vế quá ngắn để tránh khớp nhầm.
+export async function findByCategory(message, filter, fields, limit) {
+  const m = normalizeText(message)
+  const danhMucs = await DanhMuc.find({ trang_thai: true }).select('ten_danh_muc')
+  const ids = danhMucs
+    .filter((dm) => normalizeText(dm.ten_danh_muc).split('&').map((p) => p.trim())
+      .some((p) => p.length >= 4 && hasWord(m, [p])))
+    .map((dm) => dm._id)
+  return ids.length ? findProducts({ ...filter, danh_muc_id: { $in: ids } }, fields).limit(limit) : []
+}
+
+// Khách hỏi chung chung ("món nào tốt nhất", "gợi ý giúp"): đưa hàng bán chạy, thiếu thì thêm hàng mới
+const ASKS_SUGGESTION = /(?:tot nhat|noi bat|hot nhat|ban chay|nen mua (?:gi|cai nao)|goi y|de xuat|recommend)/
+async function findPopular(fields, limit) {
+  const ranking = await getSanPhamBanChay(limit)
+  const best = await findProducts({ ...IN_STOCK, _id: { $in: ranking.map((r) => r._id) } }, fields)
+  const more = await findProducts({ ...IN_STOCK, _id: { $nin: best.map((p) => p._id) } }, fields)
+    .sort({ createdAt: -1 }).limit(limit - best.length)
+  return [...best, ...more]
+}
+
+// Gộp 2 danh sách, bỏ trùng, giữ thứ tự
+const mergeUnique = (a, b) => [...new Map([...a, ...b].map((p) => [String(p._id), p])).values()]
+
 // ─── Sản phẩm đưa vào prompt cho AI ──────────────────────────────
 export async function loadRelevantProducts(message, history = []) {
   const allText = [message, ...history.slice(-4).map((h) => h.text || '')].join(' ')
   const priceInfo = extractPriceInfo(allText)
   const keywords = extractKeywords(message)
   const searchTerms = withoutPriceWords(keywords)
+  const filter = { ...IN_STOCK, ...buildPriceFilter(priceInfo) }
 
-  if (keywords.length > 0) {
-    const found = await searchByKeywords(keywords, {
-      filter: { ...IN_STOCK, ...buildPriceFilter(priceInfo) },
+  const byCategory = await findByCategory(message, filter, PROMPT_FIELDS, 12)
+  const found = keywords.length > 0
+    ? await searchByKeywords(keywords, {
+      filter,
       fields: PROMPT_FIELDS,
       limit: MAX_PRODUCTS_IN_PROMPT,
       refine: (list) => rankByRelevance(list, searchTerms),
     })
-    if (found.length > 0) return { products: found.slice(0, 12), priceInfo }
-  }
+    : []
+  if (found.length || byCategory.length) return { products: mergeUnique(found, byCategory).slice(0, 12), priceInfo }
 
   if (priceInfo && searchTerms.length === 0) {
     return { products: await findByBudget(priceInfo, PROMPT_FIELDS, 12), priceInfo }
   }
 
-  // Truy vấn quá chung/không khớp thì không đưa toàn bộ kho vào prompt.
+  // Hỏi chung chung: đưa vài món bán chạy để AI gợi ý thay vì chỉ hỏi lại
+  if (ASKS_SUGGESTION.test(normalizeText(message))) {
+    return { products: await findPopular(PROMPT_FIELDS, 6), priceInfo, suggestion: true }
+  }
+
+  // Truy vấn không khớp gì thì không đưa toàn bộ kho vào prompt.
   return { products: [], priceInfo }
 }
 
@@ -129,15 +164,17 @@ export async function searchProductsFallback(message, priceInfo) {
   const keywords = extractKeywords(message)
   const searchTerms = withoutPriceWords(keywords)
 
+  const filter = { ...IN_STOCK, ...buildPriceFilter(priceInfo) }
   let matched = []
   if (keywords.length > 0) {
     matched = await searchByKeywords(keywords, {
-      filter: { ...IN_STOCK, ...buildPriceFilter(priceInfo) },
+      filter,
       limit: 8,
       regexCount: 4,
       refine: (list) => rankByRelevance(list, searchTerms),
     })
   }
+  if (!matched.length) matched = await findByCategory(message, filter, CARD_FIELDS, 8)
 
   // Chỉ dùng ngân sách để tìm hàng khi khách không nêu tên/category cụ thể.
   if (matched.length === 0 && priceInfo && searchTerms.length === 0) {

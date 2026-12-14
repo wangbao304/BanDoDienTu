@@ -7,7 +7,7 @@ import { formatVND } from '../utils/format'
 
 const WELCOME_MESSAGE = {
   role: 'bot',
-  text: 'Xin chào! Tôi là trợ lý AI của TechParts 🤖\nTôi có thể giúp bạn tìm kiếm và gợi ý linh kiện điện tử phù hợp. Bạn cần tìm sản phẩm gì hôm nay?',
+  text: 'Xin chào! Mình là trợ lý AI của TechParts 🤖\nMình giúp bạn tìm linh kiện, tư vấn kỹ thuật, tra đơn hàng và giải đáp đổi trả, hoàn tiền. Bạn cần gì nè?',
   products: [],
 }
 
@@ -110,6 +110,14 @@ export default function ChatbotWidget() {
     }
   }, [open, minimized])
 
+  // Ô nhập tự giãn theo nội dung (tối đa ~5 dòng, quá thì cuộn) để thấy được các dòng đã gõ
+  useEffect(() => {
+    const el = inputRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${Math.min(el.scrollHeight, 112)}px`
+  }, [input, open, minimized])
+
   const getHistory = () =>
     messages
       .filter((m) => m !== WELCOME_MESSAGE)
@@ -137,6 +145,7 @@ export default function ChatbotWidget() {
       setMessages((prev) => [...prev, { role: 'bot', text: `⚠️ ${msg}`, products: [] }])
     } finally {
       setLoading(false)
+      inputRef.current?.focus() // giữ con trỏ trong ô chat (kể cả khi bấm nút gửi)
     }
   }
 
@@ -243,12 +252,12 @@ export default function ChatbotWidget() {
                     ref={inputRef}
                     rows={1}
                     value={input}
+                    maxLength={500}
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={handleKeyDown}
                     placeholder="Nhập tin nhắn..."
-                    className="flex-1 bg-transparent text-sm text-gray-800 placeholder-gray-400 resize-none focus:outline-none max-h-24"
-                    style={{ minHeight: '22px' }}
-                    disabled={loading}
+                    className="flex-1 bg-transparent text-sm leading-[22px] text-gray-800 placeholder-gray-400 resize-none focus:outline-none overflow-y-auto"
+                    style={{ minHeight: '22px', maxHeight: '112px' }}
                   />
                   <button
                     onClick={sendMessage}

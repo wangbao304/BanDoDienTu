@@ -2,7 +2,6 @@ import express from 'express'
 import {
   authLimiter,
   forgotPasswordLimiter,
-  chatbotLimiter,
   orderLimiter,
 } from '../middleware/rateLimiter.js'
 
@@ -41,7 +40,7 @@ router.use('/hoa-don', hoaDonRoutes)
 router.use('/momo', momoRoutes)
 router.use('/admin-ai', adminAIRoutes)
 router.use('/bao-cao', baoCaoRoutes)
-router.use('/chatbot', chatbotLimiter, chatbotRoutes)
+router.use('/chatbot', chatbotRoutes) // giới hạn tin nhắn đặt trong routes/chatbot.js
 router.use('/thong-bao', thongBaoRoutes)
 router.use('/thong-ke', thongKeRoutes)
 

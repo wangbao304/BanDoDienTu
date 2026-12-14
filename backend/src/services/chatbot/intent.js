@@ -1,4 +1,5 @@
 import { chatWithGroq } from '../../utils/groqClient.js'
+import { modelNho } from './config.js'
 import { normalizeText, hasWord, safeParseJSON, PRODUCT_TERM_LIST, STRONG_PRODUCT_TERMS, WEAK_PRODUCT_TERMS } from './text.js'
 
 // Câu hỏi về cửa hàng: chính sách, giao hàng, thanh toán, liên hệ, khuyến mãi, tài khoản (trả lời bằng SHOP_FACTS trong prompts.js)
@@ -58,6 +59,10 @@ export function detectIntent(message, history = []) {
   if (/(?:chinh xac|dung khong|that khong|co chac|chac khong|tin duoc|so lieu|co dung)/.test(m)
     && !/(?:mua|tim|esp|arduino|sensor|cam bien|module|mach|gia bao nhieu)/.test(m)) return 'data_accuracy'
 
+  // Muốn hoàn tiền / trả hàng cho đơn của mình, hoặc nêu mã đơn → agent tra đơn (trước shop_info)
+  if (/\bdh\d{3,}/.test(m) || (/(?:hoan tien|tra hang|doi tra|doi hang)/.test(m)
+    && /(?:\bdon\b|muon|cho (?:toi|minh|em)|yeu cau|giup)/.test(m))) return 'order_inquiry'
+
   // Đã nêu tên linh kiện ("esp32 có giảm giá không") thì vẫn đi tìm sản phẩm; prompt tìm hàng cũng có sẵn thông tin cửa hàng
   if (hasWord(m, SHOP_INFO_TERMS) && !hasWord(m, STRONG_PRODUCT_TERMS)) return 'shop_info'
   if (hasWord(m, ['don hang', 'don cua (?:toi|minh|em)', 'theo doi', 'track', 'order', 'kiem tra don', 'bao gio (?:toi|giao)'])) return 'order_inquiry'
@@ -106,6 +111,7 @@ Chỉ trả về JSON, không giải thích.`,
         },
         { role: 'user', content: `${context}Tin nhắn khách: "${message.slice(0, 300)}"` },
       ],
+      model: modelNho(), // phân loại là việc dễ: dùng model nhỏ
       temperature: 0,
       max_tokens: 20,
       json: true,

@@ -27,7 +27,8 @@ export const forgotPasswordLimiter = rateLimit({
   message: { message: 'Quá nhiều yêu cầu đặt lại mật khẩu. Vui lòng thử lại sau.' },
 })
 
-// 4. Chatbot AI: 20 tin / 15 phút / IP (bảo vệ Groq API quota)
+// 4. Chatbot AI: 20 tin / 15 phút / IP. Lớp chặn nhanh trong RAM của từng instance;
+//    hạn mức chính (tin/phút, tin/ngày, token/ngày) đếm bằng MongoDB ở services/chatbot/quota.js
 export const chatbotLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 20,
